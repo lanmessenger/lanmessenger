@@ -92,7 +92,11 @@ void lmcMessaging::init(XmlMessage* pInitParams) {
   connect(pTimer, &QTimer::timeout, this, &lmcMessaging::timer_timeout);
   pTimer->start(1000);
 
-  msgId = 1;
+  //	Generation-scoped ids: peers dedup by (id, user) forever, so ids
+  //	must not repeat across restarts. Upper bits are the launch epoch
+  //	(strictly increasing, crash-safe), lower kMsgIdSeqBits the
+  //	in-session sequence.
+  msgId = (localEpoch << kMsgIdSeqBits);
 }
 
 void lmcMessaging::start(void) {

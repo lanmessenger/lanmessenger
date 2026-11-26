@@ -21,6 +21,12 @@ class QTimer;
 //	Cap on epoch-driven drop rate per peer.
 inline constexpr int kEpochDropGuardMs = 2000;
 
+//	Low bits of a message id: the in-session sequence. Upper bits carry
+//	the launch epoch, so ids never repeat across restarts (peers dedup
+//	by (id, user) forever). 20 bits ≈ 1M ids per launch, far beyond any
+//	session, and (wallSecs << 20) stays far below qint64 for centuries.
+inline constexpr int kMsgIdSeqBits = 20;
+
 //	Future-epoch tolerance, inbound and ours.
 inline constexpr qint64 kEpochFutureToleranceSecs = 120;
 
