@@ -10,6 +10,7 @@
 #include "core/lmccategories.h"
 
 lmcMessaging::lmcMessaging(void) {
+  monoClock.start();
   pNetwork = new lmcNetwork();
   connect(pNetwork, &lmcNetwork::broadcastReceived, this, &lmcMessaging::receiveBroadcast);
   connect(pNetwork, &lmcNetwork::messageReceived, this, &lmcMessaging::receiveMessage);
@@ -29,6 +30,10 @@ lmcMessaging::lmcMessaging(void) {
   fileList.clear();
   folderList.clear();
   loopback = false;
+  //	Defaults before init(): timer path must not read UB.
+  nTimeout = IDS_TIMEOUT_VAL * 1000;
+  nMaxRetry = IDS_MAXRETRIES_VAL;
+  localEpoch = 0;
 }
 
 lmcMessaging::~lmcMessaging(void) {
@@ -66,6 +71,23 @@ void lmcMessaging::init(XmlMessage* pInitParams) {
   nTimeout = pSettings->value(IDS_TIMEOUT, IDS_TIMEOUT_VAL).toInt() * 1000;
   nMaxRetry = pSettings->value(IDS_MAXRETRIES, IDS_MAXRETRIES_VAL).toInt();
 
+  //	Restart counter: peers compare it against their own stored past.
+  //	Floored by wall, capped above: a poisoned future settings value
+  //	would make peers ignore our Announces until the wall catches up.
+  qint64 savedEpoch = pSettings->value(IDS_EPOCH, IDS_EPOCH_VAL).toLongLong();
+  qint64 nowEpoch = QDateTime::currentSecsSinceEpoch();
+  if(savedEpoch > nowEpoch + kEpochFutureToleranceSecs) {
+    qCWarning(lmcMsg(), "Stored epoch %lld is far in the future (wall %lld), resetting",
+              savedEpoch, nowEpoch);
+    localEpoch = nowEpoch;
+  } else {
+    localEpoch = savedEpoch + 1;
+    if(localEpoch < nowEpoch)
+      localEpoch = nowEpoch;
+  }
+  pSettings->setValue(IDS_EPOCH, localEpoch);
+  pSettings->sync();
+
   pTimer = new QTimer(this);
   connect(pTimer, &QTimer::timeout, this, &lmcMessaging::timer_timeout);
   pTimer->start(1000);
@@ -77,7 +99,8 @@ void lmcMessaging::start(void) {
   qCInfo(lmcMsg(), "Messaging started");
   pNetwork->start();
 
-  sendBroadcast(MT_Depart, NULL);
+  //	Announce alone: the epoch migrates new peers, the dial clause heals
+  //	the rest; a Depart here could only kill our own handshake on reorder.
   sendBroadcast(MT_Announce, NULL);
 }
 
@@ -230,7 +253,7 @@ int lmcMessaging::userCount(void) {
 }
 
 void lmcMessaging::network_connectionStateChanged(void) {
-  if(isConnected()) {
+  if(localUser && isConnected()) {
     localUser->address = pNetwork->ipAddress;
     if(localUser->id.isEmpty()) {
       QString logonName = Helper::getLogonName();
@@ -239,6 +262,12 @@ void lmcMessaging::network_connectionStateChanged(void) {
       localUser->id = userId;
       pNetwork->setLocalId(&userId);
     }
+    //	Re-announce at once: peers dropped us on the disconnect.
+    sendBroadcast(MT_Announce, NULL);
+  } else if(localUser) {
+    //	Interface down, transport already dropped: same path as peer death.
+    while(!userList.isEmpty())
+      removeUser(userList.first().id, true);
   }
   emit connectionStateChanged();
 }
@@ -426,7 +455,19 @@ void lmcMessaging::updateUser(MessageType type, QString szUserId, QString szUser
   }
 }
 
-void lmcMessaging::removeUser(QString szUserId) {
+void lmcMessaging::removeUser(QString szUserId, bool keepEpoch) {
+  //	Unconditional and idempotent: a Depart in the handshake window must
+  //	not leave the connecting stream behind; ghosts never reach the UI.
+  QString dropId = szUserId;
+  pNetwork->dropConnection(&dropId);
+  lastTcpPort.remove(szUserId);
+  lastAddress.remove(szUserId);
+  //	Throttle is per stream generation: always reset. Guard is permanent
+  //	high-water; epoch reseeds on dial.
+  lastEpochDrop.remove(szUserId);
+  if(!keepEpoch) {
+    lastEpoch.remove(szUserId);
+  }
   for(int index = 0; index < userList.count(); index++)
     if(userList.value(index).id.compare(szUserId) == 0) {
       XmlMessage statusMsg;
@@ -484,18 +525,30 @@ void lmcMessaging::checkPendingMsg(void) {
         pendingList[index].timeStamp = QDateTime::currentDateTime();
         resendMessage(pendingList[index].type, pendingList[index].msgId, &pendingList[index].userId, &pendingList[index].xmlMessage);
       } else {
-        XmlMessage statusMsg;
         //	max retries exceeded. mark message as failed.
         switch(pendingList[index].type) {
         case MT_Message:
           emit messageReceived(MT_Failed, &pendingList[index].userId, &pendingList[index].xmlMessage);
           break;
-        case MT_Ping:
-          statusMsg.addData(XN_STATUS, statusCode[ST_COUNT - 1]);
-          emit messageReceived(MT_Status, &pendingList[index].userId, &statusMsg);
-          emit messageReceived(MT_Depart, &pendingList[index].userId, NULL);
-          removeUser(pendingList[index].userId);
-          break;
+        case MT_Ping: {
+          //	removeUser emits Status + Depart itself; emitting here too
+          //	would double the offline signal. Drop our own ping entries
+          //	first: removeUser does not touch pending, and the tail below
+          //	is skipped by continue — otherwise the same timed-out entry
+          //	trips the branch again after the rescan (infinite loop).
+          //	MT_Message entries stay: they run to MT_Failed on their own
+          //	timeout (resendMessage no-ops once the user is gone).
+          QString userId = pendingList[index].userId;
+          for(int j = pendingList.count() - 1; j >= 0; j--) {
+            if(pendingList[j].type == MT_Ping && pendingList[j].userId.compare(userId) == 0) {
+              pendingList[j].active = false;
+              pendingList.removeAt(j);
+            }
+          }
+          removeUser(userId, !isConnected());
+          index = -1; //	for loop increments to 0, list changed
+          continue;
+        }
         default:
           break;
         }

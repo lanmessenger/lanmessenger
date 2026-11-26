@@ -142,6 +142,8 @@
 #define IDS_NOTE_VAL ""
 #define IDS_USERID "User/Id"
 #define IDS_USERID_VAL ""
+#define IDS_EPOCH "User/Epoch"
+#define IDS_EPOCH_VAL 0
 #define IDS_GROUPHDR "Groups"
 #define IDS_GROUP "Group"
 #define IDS_GROUPNAME "GroupName"

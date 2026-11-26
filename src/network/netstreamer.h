@@ -6,6 +6,7 @@
 #include <QObject>
 #include <QString>
 #include <QByteArray>
+#include <QAbstractSocket>
 #include "core/definitions.h"
 
 class QTcpSocket;
@@ -126,6 +127,8 @@ public:
   void init(QTcpSocket* socket);
   void stop(void);
   void sendMessage(QByteArray& data);
+  bool isConnected(void) const;
+  bool isConnecting(void) const;
 
 signals:
   void connectionLost(QString* lpszUserId);
@@ -134,6 +137,7 @@ signals:
 private slots:
   void connected(void);
   void disconnected(void);
+  void socketError(QAbstractSocket::SocketError);
   void readyRead(void);
   void bytesWritten(qint64 bytes);
 

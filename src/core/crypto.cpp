@@ -198,6 +198,13 @@ bool lmcCrypto::hasSession(QString* lpszUserId) {
   return encryptMap.contains(*lpszUserId);
 }
 
+//	A session belongs to its stream: drop the stream, drop the session, or
+//	a fresh socket inherits canSendTo() from the dead connection.
+void lmcCrypto::removeSession(QString* lpszUserId) {
+  encryptMap.remove(*lpszUserId);
+  decryptMap.remove(*lpszUserId);
+}
+
 QByteArray lmcCrypto::encrypt(QString* lpszUserId, QByteArray& clearData) {
   int outLen = clearData.length() + AES_BLOCK_SIZE;
   unsigned char* outBuffer = (unsigned char*)malloc(outLen);

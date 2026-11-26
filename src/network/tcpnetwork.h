@@ -32,8 +32,11 @@ public:
   void setLocalId(QString* lpszLocalId);
   void setCrypto(lmcCrypto* pCrypto);
   void addConnection(QString* lpszUserId, QString* lpszAddress, int nPort = 0);
+  void dropConnection(QString* lpszUserId);
   void sendMessage(QString* lpszReceiverId, QString* lpszData);
   bool canSendTo(QString* lpszUserId);
+  bool hasConnectedStream(QString* lpszUserId);
+  bool hasConnectingStream(QString* lpszUserId);
   void initSendFile(QString* lpszReceiverId, QString* lpszAddress, QString* lpszData, int nPort = 0);
   void initReceiveFile(QString* lpszSenderId, QString* lpszAddress, QString* lpszData);
   void fileOperation(FileMode mode, QString* lpszUserId, QString* lpszData);
@@ -57,6 +60,7 @@ private slots:
 private:
   void addFileSocket(QString* lpszId, QString* lpszUserId, QTcpSocket* pSocket);
   void addMsgSocket(QString* lpszUserId, QTcpSocket* pSocket);
+  void dropIncoming(QString* lpszUserId);
   void sendPublicKey(QString* lpszUserId);
   void sendSessionKey(QString* lpszUserId, QByteArray& publicKey);
   FileSender* getSender(QString id, QString userId);

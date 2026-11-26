@@ -49,14 +49,14 @@ void lmcTcpNetwork::start(void) {
 
 void lmcTcpNetwork::suspend(void) {
   server->close();
-  if(locMsgStream)
-    locMsgStream->stop();
-  QMap<QString, MsgStream*>::const_iterator index = messageMap.constBegin();
-  while(index != messageMap.constEnd()) {
-    MsgStream* pMsgStream = index.value();
-    if(pMsgStream)
-      pMsgStream->stop();
-    index++;
+  //	Symmetric with remotes: drop, not just stop, so a silently closed
+  //	loopback stream can not linger.
+  dropConnection(&localId);
+  //	Silent transport (disconnect before stop), presence by mass-remove.
+  QList<QString> peerIds = messageMap.keys();
+  for(int index = 0; index < peerIds.count(); index++) {
+    QString peerId = peerIds[index];
+    dropConnection(&peerId);
   }
   isRunning = false;
 }
@@ -92,6 +92,9 @@ void lmcTcpNetwork::addConnection(QString* lpszUserId, QString* lpszAddress, int
   connect(msgStream, &MsgStream::connectionLost, this, &lmcTcpNetwork::msgStream_connectionLost);
   connect(msgStream, &MsgStream::messageReceived, this, &lmcTcpNetwork::receiveMessage);
 
+  //	Its late connectionLost must not kill the new entry.
+  dropConnection(lpszUserId);
+
   //	if connecting to own machine, this stream will be stored in local message stream, else in list
   if(lpszUserId->compare(localId) == 0)
     locMsgStream = msgStream;
@@ -113,24 +116,30 @@ void lmcTcpNetwork::sendMessage(QString* lpszReceiverId, QString* lpszData) {
   else
     msgStream = messageMap.value(*lpszReceiverId, NULL);
 
-  if(msgStream) {
-    qCDebug(lmcNetTcp(), "%s", qPrintable("Sending TCP data stream to user " + *lpszReceiverId));
-    QByteArray clearData = lpszData->toUtf8();
-    QByteArray cipherData = crypto->encrypt(lpszReceiverId, clearData);
-    if(cipherData.isEmpty()) {
-      qCWarning(lmcNetTcp(), "Message could not be sent");
-      return;
-    }
-    //	cipherData should now contain encrypted content
-    Datagram::addHeader(DT_Message, cipherData);
-    msgStream->sendMessage(cipherData);
+  if(!msgStream) {
+    qCWarning(lmcNetTcp(), "Socket not found. Message sending failed");
     return;
   }
 
-  qCWarning(lmcNetTcp(), "Socket not found. Message sending failed");
+  //	A dead stream would burn encrypt + write per resend, so skip it.
+  if(!msgStream->isConnected() && !msgStream->isConnecting()) {
+    qCDebug(lmcNetTcp(), "%s", qPrintable("Socket not connected. Message sending skipped for user " + *lpszReceiverId));
+    return;
+  }
+
+  qCDebug(lmcNetTcp(), "%s", qPrintable("Sending TCP data stream to user " + *lpszReceiverId));
+  QByteArray clearData = lpszData->toUtf8();
+  QByteArray cipherData = crypto->encrypt(lpszReceiverId, clearData);
+  if(cipherData.isEmpty()) {
+    qCWarning(lmcNetTcp(), "Message could not be sent");
+    return;
+  }
+  //	cipherData should now contain encrypted content
+  Datagram::addHeader(DT_Message, cipherData);
+  msgStream->sendMessage(cipherData);
 }
 
-//	Point-in-time: a dead connection flips this back via removeUser.
+//	Point-in-time: flips back via dropConnection or removeUser.
 bool lmcTcpNetwork::canSendTo(QString* lpszUserId) {
   if(!isRunning)
     return false;
@@ -139,6 +148,26 @@ bool lmcTcpNetwork::canSendTo(QString* lpszUserId) {
   if(!messageMap.contains(*lpszUserId))
     return false;
   return crypto && crypto->hasSession(lpszUserId);
+}
+
+//	Without the session check: redial only when nothing is alive.
+bool lmcTcpNetwork::hasConnectedStream(QString* lpszUserId) {
+  if(!isRunning)
+    return false;
+  if(lpszUserId->compare(localId) == 0 && locMsgStream && locMsgStream->isConnected())
+    return true;
+  MsgStream* msgStream = messageMap.value(*lpszUserId, NULL);
+  return msgStream && msgStream->isConnected();
+}
+
+//	Connecting counts as in-flight: redial must not kill it.
+bool lmcTcpNetwork::hasConnectingStream(QString* lpszUserId) {
+  if(!isRunning)
+    return false;
+  if(lpszUserId->compare(localId) == 0 && locMsgStream && locMsgStream->isConnecting())
+    return true;
+  MsgStream* msgStream = messageMap.value(*lpszUserId, NULL);
+  return msgStream && msgStream->isConnecting();
 }
 
 void lmcTcpNetwork::initSendFile(QString* lpszReceiverId, QString* lpszAddress, QString* lpszData, int nPort) {
@@ -243,6 +272,8 @@ void lmcTcpNetwork::msgStream_connectionLost(QString* lpszUserId) {
   if(stoppingForExit)
     return;
   emit connectionLost(lpszUserId);
+  //	Messaging dropped the user above: release the dead stream at once.
+  dropConnection(lpszUserId);
 }
 
 void lmcTcpNetwork::update(FileMode mode, FileOp op, FileType type, QString* lpszId, QString* lpszUserId, QString* lpszData) {
@@ -322,7 +353,20 @@ void lmcTcpNetwork::addFileSocket(QString* lpszId, QString* lpszUserId, QTcpSock
 
 void lmcTcpNetwork::addMsgSocket(QString* lpszUserId, QTcpSocket* pSocket) {
   qCInfo(lmcNetTcp(), "%s", qPrintable("Accepted connection from user " + *lpszUserId));
+  //	Simultaneous dial: smaller Id keeps its outgoing, larger takes incoming.
+  if(lpszUserId->compare(localId) != 0) {
+    MsgStream* existing = messageMap.value(*lpszUserId, NULL);
+    if(existing && (existing->isConnected() || existing->isConnecting())) {
+      if(localId.compare(*lpszUserId) < 0) {
+        qCInfo(lmcNetTcp(), "%s", qPrintable("Keeping outgoing connection to user " + *lpszUserId));
+        pSocket->abort();
+        pSocket->deleteLater();
+        return;
+      }
+    }
+  }
   QString address = pSocket->peerAddress().toString();
+  dropIncoming(lpszUserId);
   MsgStream* msgStream = new MsgStream(localId, *lpszUserId, address, tcpPort);
   connect(msgStream, &MsgStream::connectionLost, this, &lmcTcpNetwork::msgStream_connectionLost);
   connect(msgStream, &MsgStream::messageReceived, this, &lmcTcpNetwork::receiveMessage);
@@ -330,6 +374,45 @@ void lmcTcpNetwork::addMsgSocket(QString* lpszUserId, QTcpSocket* pSocket) {
   msgStream->init(pSocket);
 
   sendPublicKey(lpszUserId);
+}
+
+//	Disconnect first so the stale stream can not kill the replacement.
+void lmcTcpNetwork::dropConnection(QString* lpszUserId) {
+  if(lpszUserId->compare(localId) == 0) {
+    if(locMsgStream) {
+      disconnect(locMsgStream, nullptr, this, nullptr);
+      locMsgStream->stop();
+      locMsgStream->deleteLater();
+      locMsgStream = NULL;
+    }
+    //	Loopback incoming lives in the map too: fall through, not return.
+  }
+  MsgStream* oldStream = messageMap.take(*lpszUserId);
+  //	A fresh socket must not inherit canSendTo() from the dead one.
+  if(crypto)
+    crypto->removeSession(lpszUserId);
+  if(oldStream) {
+    qCInfo(lmcNetTcp(), "%s", qPrintable("Dropping previous connection to user " + *lpszUserId));
+    disconnect(oldStream, nullptr, this, nullptr);
+    oldStream->stop();
+    oldStream->deleteLater();
+  }
+}
+
+//	Loopback incoming lives in the map, the outgoing in locMsgStream:
+//	keep the session while the outgoing is alive.
+void lmcTcpNetwork::dropIncoming(QString* lpszUserId) {
+  MsgStream* oldStream = messageMap.take(*lpszUserId);
+  bool outgoingDead = lpszUserId->compare(localId) != 0 || locMsgStream == NULL ||
+                      (!locMsgStream->isConnected() && !locMsgStream->isConnecting());
+  if(crypto && outgoingDead)
+    crypto->removeSession(lpszUserId);
+  if(oldStream) {
+    qCInfo(lmcNetTcp(), "%s", qPrintable("Dropping previous incoming connection from user " + *lpszUserId));
+    disconnect(oldStream, nullptr, this, nullptr);
+    oldStream->stop();
+    oldStream->deleteLater();
+  }
 }
 
 //	Once a new incoming connection is established, the server sends a public key to client

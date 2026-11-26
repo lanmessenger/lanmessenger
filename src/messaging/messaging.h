@@ -8,6 +8,7 @@
 #include <QStringList>
 #include <QVariant>
 #include <QDateTime>
+#include <QElapsedTimer>
 #include <QMap>
 #include <QList>
 #include "core/shared.h"
@@ -16,6 +17,12 @@
 class lmcNetwork;
 class lmcSettings;
 class QTimer;
+
+//	Cap on epoch-driven drop rate per peer.
+inline constexpr int kEpochDropGuardMs = 2000;
+
+//	Future-epoch tolerance, inbound and ours.
+inline constexpr qint64 kEpochFutureToleranceSecs = 120;
 
 
 struct PendingMsg {
@@ -176,7 +183,7 @@ private:
   void processWebMessage(MessageHeader* pHeader, XmlMessage* pMessage);
   bool addUser(QString szUserId, QString szVersion, QString szAddress, QString szName, QString szStatus, QString szAvatar, QString szNote, QString szCaps);
   void updateUser(MessageType type, QString szUserId, QString szUserData);
-  void removeUser(QString szUserId);
+  void removeUser(QString szUserId, bool keepEpoch = false);
   bool addReceivedMsg(qint64 msgId, QString userId);
   void addPendingMsg(qint64 msgId, MessageType type, QString* lpszUserId, XmlMessage* pMessage);
   void removePendingMsg(qint64);
@@ -203,4 +210,12 @@ private:
   int nMaxRetry;
   bool loopback;
   QMap<QString, QString> userGroupMap;
+  QMap<QString, int> lastTcpPort;
+  QMap<QString, QString> lastAddress;
+  QMap<QString, qint64> lastEpoch;
+  //	Last Announce epoch per ID, Depart staleness only.
+  QMap<QString, qint64> lastDepartGuard;
+  qint64 localEpoch;
+  QMap<QString, qint64> lastEpochDrop;
+  QElapsedTimer monoClock;
 };

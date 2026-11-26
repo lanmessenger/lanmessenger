@@ -125,6 +125,10 @@ void lmcNetwork::addConnection(QString* lpszUserId, QString* lpszAddress, int nP
   pTcpNetwork->addConnection(lpszUserId, lpszAddress, nPort);
 }
 
+void lmcNetwork::dropConnection(QString* lpszUserId) {
+  pTcpNetwork->dropConnection(lpszUserId);
+}
+
 int lmcNetwork::tcpServerPort(void) const {
   return pTcpNetwork->serverPort();
 }
@@ -136,6 +140,14 @@ void lmcNetwork::sendMessage(QString* lpszReceiverId, QString* lpszAddress, QStr
 
 bool lmcNetwork::canSendTo(QString* lpszReceiverId) {
   return pTcpNetwork->canSendTo(lpszReceiverId);
+}
+
+bool lmcNetwork::hasConnectedStream(QString* lpszReceiverId) {
+  return pTcpNetwork->hasConnectedStream(lpszReceiverId);
+}
+
+bool lmcNetwork::hasConnectingStream(QString* lpszReceiverId) {
+  return pTcpNetwork->hasConnectingStream(lpszReceiverId);
 }
 
 void lmcNetwork::initSendFile(QString* lpszReceiverId, QString* lpszAddress, QString* lpszData, int nPort) {

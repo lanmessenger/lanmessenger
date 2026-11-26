@@ -34,9 +34,12 @@ public:
   void setLocalId(QString* lpszLocalId);
   void sendBroadcast(QString* lpszData);
   void addConnection(QString* lpszUserId, QString* lpszAddress, int nPort = 0);
+  void dropConnection(QString* lpszUserId);
   int tcpServerPort(void) const;
   void sendMessage(QString* lpszReceiverId, QString* lpszAddress, QString* lpszData);
   bool canSendTo(QString* lpszReceiverId);
+  bool hasConnectedStream(QString* lpszReceiverId);
+  bool hasConnectingStream(QString* lpszReceiverId);
   void initSendFile(QString* lpszReceiverId, QString* lpszAddress, QString* lpszData, int nPort = 0);
   void initReceiveFile(QString* lpszSenderId, QString* lpszAddress, QString* lpszData);
   void fileOperation(FileMode mode, QString* lpszUserId, QString* lpszData);

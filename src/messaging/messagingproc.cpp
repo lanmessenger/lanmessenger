@@ -3,10 +3,34 @@
 // Copyright (c) 2026 LAN Messenger.
 #include "core/lmccategories.h"
 #include "core/stdlocation.h"
+#include "core/settings.h"
 #include "messaging.h"
 #include "message.h"
 #include "network/network.h"
 #include <QDir>
+#include <QHostAddress>
+
+//	UDP source vs self-reported address: unfold mapped v4, zones must match.
+//	Both sides are QHostAddress::toString() output, so zone spelling matches.
+static QHostAddress normAddr(QHostAddress h) {
+  bool ok = false;
+  quint32 v4 = h.toIPv4Address(&ok);
+  if(ok)
+    h = QHostAddress(v4);
+  return h;
+}
+
+static bool sameAddress(const QString& a, const QString& b) {
+  if(a.compare(b) == 0)
+    return true;
+  QHostAddress ha(a), hb(b);
+  if(!ha.isNull() && !hb.isNull()) {
+    //	QHostAddress equality may ignore the zone: link-local fe80::1%eth0
+    //	and fe80::1%eth1 are different interfaces, compare zones too.
+    return normAddr(ha) == normAddr(hb) && ha.scopeId() == hb.scopeId();
+  }
+  return false;
+}
 
 //	A broadcast is to be sent
 void lmcMessaging::sendBroadcast(MessageType type, XmlMessage* pMessage) {
@@ -126,7 +150,7 @@ void lmcMessaging::newConnection(QString* lpszUserId, QString* lpszAddress) {
 
 void lmcMessaging::connectionLost(QString* lpszUserId) {
   qCInfo(lmcMsg(), "Connection to user %s lost", qPrintable(*lpszUserId));
-  removeUser(*lpszUserId);
+  removeUser(*lpszUserId, !isConnected());
 }
 
 void lmcMessaging::sendUserData(MessageType type, QueryOp op, QString* lpszUserId, QString* lpszAddress) {
@@ -164,6 +188,10 @@ void lmcMessaging::prepareBroadcast(MessageType type, XmlMessage* pMessage) {
     if(tcpPort > 0)
       message.addData(XN_TCPPORT, QString::number(tcpPort));
   }
+  //	Generation marker on both session ends: a delayed Depart must not
+  //	kill the fresh handshake. Old peers ignore the unknown field.
+  if((type == MT_Announce || type == MT_Depart) && localEpoch > 0)
+    message.addData(XN_EPOCH, QString::number(localEpoch));
   QString szMessage = Message::addHeader(type, msgId, &localUser->id, NULL, &message);
   pNetwork->sendBroadcast(&szMessage);
   qCDebug(lmcMsg(), "Broadcast sending done");
@@ -256,17 +284,132 @@ void lmcMessaging::processBroadcast(MessageHeader* pHeader, XmlMessage* pMessage
           qPrintable(pHeader->userId));
 
   switch(pHeader->type) {
-  case MT_Announce:
-    if(!getUser(&pHeader->userId)) {
-      //	Old peers send no port (data() is null -> toInt() == 0) and we
-      //	fall back to the local port, i.e. the previous behavior.
-      int tcpPort = pMessage ? pMessage->data(XN_TCPPORT).toInt() : 0;
-      pNetwork->addConnection(&pHeader->userId, &pHeader->address, tcpPort);
+  case MT_Announce: {
+    //	Old peers send no port (data() is null -> toInt() == 0) and we
+    //	fall back to the local port, i.e. the previous behavior.
+    int tcpPort = pMessage ? pMessage->data(XN_TCPPORT).toInt() : 0;
+    //	Range-check the wire value: garbage must neither dial nowhere nor
+    //	raise portChanged, fall back to legacy as if absent.
+    bool portOk = (tcpPort == 0 || (tcpPort >= 1 && tcpPort <= 65535));
+    if(!portOk) {
+      qCDebug(lmcMsg(), "Ignoring out-of-range TCP port %d from user %s",
+              tcpPort, qPrintable(pHeader->userId));
+      tcpPort = 0;
+    }
+    //	Zero = old peer with no port field, dial falls back to the legacy
+    //	port: track that as the effective endpoint.
+    int effectivePort = tcpPort > 0 ? tcpPort : IDS_TCPPORT_LEGACY_VAL;
+    //	Absent = old peer: Id tie-break as before. Present and greater than
+    //	stored = this peer restarted: it wins at once. Far-future values
+    //	are dropped (spoof hardening): they neither win nor poison lastEpoch.
+    qint64 peerEpoch = pMessage ? pMessage->data(XN_EPOCH).toLongLong() : 0;
+    qint64 nowWall = QDateTime::currentSecsSinceEpoch();
+    bool epochOk = (peerEpoch > 0 && peerEpoch <= nowWall + kEpochFutureToleranceSecs);
+    if(peerEpoch > 0 && !epochOk)
+      qCDebug(lmcMsg(), "Ignoring far-future epoch %lld from user %s (wall %lld)",
+              peerEpoch, qPrintable(pHeader->userId), nowWall);
+    //	High-water mark for Depart staleness; reorder-safe by max.
+    if(epochOk) {
+      qint64 guard = lastDepartGuard.value(pHeader->userId, -1);
+      if(peerEpoch > guard)
+        lastDepartGuard.insert(pHeader->userId, peerEpoch);
+    }
+    User* knownUser = getUser(&pHeader->userId);
+    if(!knownUser) {
+      //	Stale session: a newer epoch from this ID is already known.
+      qint64 staleGuard = lastDepartGuard.value(pHeader->userId, -1);
+      if(epochOk && peerEpoch < staleGuard) {
+        qCDebug(lmcMsg(), "Ignoring stale Announce (epoch %lld, seen %lld) from user %s",
+                peerEpoch, staleGuard, qPrintable(pHeader->userId));
+        break;
+      }
+      //	Leave a connecting handshake alone: redial only on endpoint
+      //	change or when nothing is alive.
+      int lastPort = lastTcpPort.value(pHeader->userId, -1);
+      bool portChanged = (portOk && lastPort != -1 && lastPort != effectivePort);
+      QString lastAddr = lastAddress.value(pHeader->userId, QString());
+      bool addrChanged = !lastAddr.isEmpty() && !sameAddress(lastAddr, pHeader->address);
+      bool needDial = addrChanged || portChanged || (!pNetwork->hasConnectedStream(&pHeader->userId) && !pNetwork->hasConnectingStream(&pHeader->userId));
+      //	Repeats carry the same endpoint and epoch, so store only on dial.
+      if(needDial) {
+        if(portOk)
+          lastTcpPort.insert(pHeader->userId, effectivePort);
+        lastAddress.insert(pHeader->userId, pHeader->address);
+        if(epochOk)
+          lastEpoch.insert(pHeader->userId, peerEpoch);
+        pNetwork->addConnection(&pHeader->userId, &pHeader->address, tcpPort);
+      }
+    } else {
+      //	Refresh a possibly moved endpoint, else the next dial reuses it.
+      bool addrChanged = !sameAddress(knownUser->address, pHeader->address);
+      if(addrChanged)
+        knownUser->address = pHeader->address;
+      int lastPort = lastTcpPort.value(pHeader->userId, -1);
+      bool portChanged = (portOk && lastPort != -1 && lastPort != effectivePort);
+      if(portOk)
+        lastTcpPort.insert(pHeader->userId, effectivePort);
+      lastAddress.insert(pHeader->userId, pHeader->address);
+      qint64 oldEpoch = lastEpoch.value(pHeader->userId, -1);
+      //	First observation only stores: the incoming is already fresh.
+      bool epochNew = (epochOk && oldEpoch != -1 && peerEpoch > oldEpoch);
+      bool suppressed = false;
+      //	Drop the half-open at once so the fresh incoming survives the
+      //	Id tie-break, then redial. Floor is epoch-only; an endpoint
+      //	move migrates at once.
+      if(epochNew) {
+        qint64 nowMs = monoClock.isValid() ? monoClock.elapsed() : 0;
+        qint64 lastDrop = lastEpochDrop.value(pHeader->userId, -1);
+        bool flood = (lastDrop >= 0 && nowMs - lastDrop < kEpochDropGuardMs);
+        if(!pNetwork->hasConnectingStream(&pHeader->userId) && !flood) {
+          QString dropId = pHeader->userId;
+          pNetwork->dropConnection(&dropId);
+          lastEpochDrop.insert(pHeader->userId, nowMs);
+        } else {
+          epochNew = false;
+          suppressed = true;
+        }
+      }
+      //	Store only forward, and only when not suppressed: a repeat of the
+      //	same epoch must retry the drop.
+      if(epochOk && (oldEpoch == -1 || peerEpoch > oldEpoch) && !suppressed)
+        lastEpoch.insert(pHeader->userId, peerEpoch);
+      bool endpointChanged = addrChanged || portChanged;
+      //	Learn the endpoint always, drop a live stream only on restart:
+      //	a bare move waits for the ping-timeout path with a fresh target.
+      //	A connecting dial to a stale endpoint is redialed at once.
+      bool needRedial = epochNew || (!pNetwork->hasConnectedStream(&pHeader->userId) &&
+                                     (!pNetwork->hasConnectingStream(&pHeader->userId) || endpointChanged));
+      if(needRedial)
+        pNetwork->addConnection(&pHeader->userId, &pHeader->address, tcpPort);
     }
     break;
-  case MT_Depart:
+  }
+  case MT_Depart: {
+    //	No epoch and nothing seen (old peer): honor. No epoch but epoch
+    //	seen: stale pre-upgrade leftover, ignore. Older than the last
+    //	Announce: delayed from the previous session, ignore. Far-future:
+    //	same spoof hardening as Announce, neither guard nor removeUser.
+    qint64 departEpoch = pMessage ? pMessage->data(XN_EPOCH).toLongLong() : 0;
+    qint64 guard = lastDepartGuard.value(pHeader->userId, -1);
+    if(departEpoch > 0 && guard != -1 && departEpoch < guard) {
+      qCDebug(lmcMsg(), "Ignoring stale Depart (epoch %lld, seen %lld) from user %s",
+              departEpoch, guard, qPrintable(pHeader->userId));
+      break;
+    }
+    if(departEpoch == 0 && guard != -1) {
+      qCDebug(lmcMsg(), "Ignoring epochless Depart after epoch %lld from user %s",
+              guard, qPrintable(pHeader->userId));
+      break;
+    }
+    qint64 nowWall = QDateTime::currentSecsSinceEpoch();
+    if(departEpoch > nowWall + kEpochFutureToleranceSecs) {
+      qCDebug(lmcMsg(), "Ignoring far-future Depart epoch %lld from user %s (wall %lld)",
+              departEpoch, qPrintable(pHeader->userId), nowWall);
+      break;
+    }
     removeUser(pHeader->userId);
     break;
+  }
   default:
     break;
   }

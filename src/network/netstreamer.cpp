@@ -333,6 +333,7 @@ void MsgStream::init(void) {
   socket = new QTcpSocket(this);
   connect(socket, &QAbstractSocket::connected, this, &MsgStream::connected);
   connect(socket, &QAbstractSocket::disconnected, this, &MsgStream::disconnected);
+  connect(socket, &QAbstractSocket::errorOccurred, this, &MsgStream::socketError);
   connect(socket, &QIODevice::readyRead, this, &MsgStream::readyRead);
   connect(socket, &QIODevice::bytesWritten, this, &MsgStream::bytesWritten);
 
@@ -342,14 +343,27 @@ void MsgStream::init(void) {
 
 void MsgStream::init(QTcpSocket* socket) {
   this->socket = socket;
+  //	Reparent: server-owned accepted sockets must die with the stream,
+  //	or every incoming reconnect leaks a QObject until process exit.
+  socket->setParent(this);
   connect(socket, &QAbstractSocket::disconnected, this, &MsgStream::disconnected);
+  connect(socket, &QAbstractSocket::errorOccurred, this, &MsgStream::socketError);
   connect(this->socket, &QIODevice::readyRead, this, &MsgStream::readyRead);
   connect(socket, &QIODevice::bytesWritten, this, &MsgStream::bytesWritten);
 }
 
 void MsgStream::stop(void) {
-  if(socket && socket->isOpen())
-    socket->close();
+  if(socket)
+    socket->abort();
+}
+
+bool MsgStream::isConnected(void) const {
+  return socket && socket->state() == QAbstractSocket::ConnectedState;
+}
+
+bool MsgStream::isConnecting(void) const {
+  return socket && (socket->state() == QAbstractSocket::ConnectingState ||
+                    socket->state() == QAbstractSocket::HostLookupState);
 }
 
 void MsgStream::sendMessage(QByteArray& data) {
@@ -380,6 +394,13 @@ void MsgStream::connected(void) {
 }
 
 void MsgStream::disconnected(void) {
+  emit connectionLost(&peerId);
+}
+
+//	Failed dials never emit disconnected, only errorOccurred.
+void MsgStream::socketError(QAbstractSocket::SocketError) {
+  if(socket && socket->state() != QAbstractSocket::UnconnectedState)
+    return;
   emit connectionLost(&peerId);
 }
 
