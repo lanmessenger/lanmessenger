@@ -6,6 +6,8 @@
 #include <QHash>
 #include <QMutex>
 #include <QMutexLocker>
+#include <QPixmap>
+#include <QSize>
 
 #include "core/lmccategories.h"
 
@@ -131,6 +133,13 @@ QStringList candidatePathsFor(const QString& name, const QStringList& bases) {
   return out;
 }
 
+bool iconCandidateIsLoadable(const QIcon& icon) {
+  if(icon.isNull())
+    return false;
+  //  isNull() doesn't parse on Qt 6.2, force raster.
+  return !icon.pixmap(QSize(16, 16)).isNull();
+}
+
 } // namespace
 
 QStringList IconProvider::defaultSearchPaths() {
@@ -184,19 +193,19 @@ QIcon IconProvider::icon(IconId id) {
   const QStringList paths = searchPathsStorage();
   locker.unlock();
 
-  //  First loadable wins; QIcon keeps .ico layers and picks @2x.
+  //  First loadable wins.
   const QString name = earlyName;
   const QStringList candidates = candidatePathsFor(name, paths);
   for(const QString& candidate : candidates) {
     const QIcon loaded(candidate);
-    if(!loaded.isNull()) {
+    if(iconCandidateIsLoadable(loaded)) {
       QMutexLocker cacheLocker(&cacheMutex());
       iconCache().insert(id, loaded);
       return loaded;
     }
   }
 
-  //  No null caching, a later call retries.
+  //  Don't cache null, retry later.
   if(candidates.isEmpty())
     qCWarning(lmcUi, "IconProvider: no icon for id '%s'", qPrintable(name));
   else
