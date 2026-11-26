@@ -628,16 +628,16 @@ void lmcChatRoomWindow::createToolBar(void) {
   ChatHelper::applyCompactToolBarIcons(pToolBar);
 
   pFontAction = ActionHelper::createAction(pToolBar, "Change Font...", this, &lmcChatRoomWindow::btnFont_clicked,
-                                           IconProvider::icon(IDR_FONT));
+                                           IconProvider::icon(IconId::Font));
   pFontColorAction = ActionHelper::createAction(pToolBar, "Change Color...", this,
                                                 &lmcChatRoomWindow::btnFontColor_clicked,
-                                                IconProvider::icon(IDR_FONTCOLOR));
+                                                IconProvider::icon(IconId::FontColor));
 
   pToolBar->addSeparator();
 
   pbtnEmoji = new lmcToolButton(pToolBar);
   pbtnEmoji->setObjectName(QStringLiteral("btnEmoji"));
-  pbtnEmoji->setIcon(IconProvider::icon(IDR_SMILEY));
+  pbtnEmoji->setIcon(IconProvider::icon(IconId::Smiley));
   pbtnEmoji->setPopupMode(QToolButton::InstantPopup);
   pbtnEmoji->setMenu(pEmojiMenu);
   pToolBar->addWidget(pbtnEmoji);
@@ -645,7 +645,7 @@ void lmcChatRoomWindow::createToolBar(void) {
   pToolBar->addSeparator();
 
   pSaveAction = ActionHelper::createAction(pToolBar, "&Save As...", this, &lmcChatRoomWindow::btnSave_clicked,
-                                           IconProvider::icon(IDR_SAVE), QKeySequence::Save);
+                                           IconProvider::icon(IconId::Save), QKeySequence::Save);
   pSaveAction->setEnabled(false);
 
   ui.contactsBar->setMovable(false);
@@ -656,7 +656,7 @@ void lmcChatRoomWindow::createToolBar(void) {
   if(groupMode) {
     addContactAction = ActionHelper::createAction(ui.contactsBar, "&Add Contacts...", this,
                                                   &lmcChatRoomWindow::addContactAction_triggered,
-                                                  IconProvider::icon(IDR_ADDCONTACT));
+                                                  IconProvider::icon(IconId::AddContact));
   }
 }
 

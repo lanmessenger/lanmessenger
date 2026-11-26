@@ -711,39 +711,39 @@ void lmcMainWindow::createMainMenu(void) {
                                               QKeySequence::New);
   publicChatAction = ActionHelper::createAction(pFileMenu, "&Public Chat", this,
                                                 &lmcMainWindow::publicChatAction_triggered,
-                                                IconProvider::icon(IDR_CHATROOM));
+                                                IconProvider::icon(IconId::ChatRoom));
   pFileMenu->addSeparator();
   refreshAction = ActionHelper::createAction(pFileMenu, "&Refresh contacts list", this,
                                              &lmcMainWindow::refreshAction_triggered,
-                                             IconProvider::icon(IDR_REFRESH), QKeySequence::Refresh);
+                                             IconProvider::icon(IconId::Refresh), QKeySequence::Refresh);
   pFileMenu->addSeparator();
   exitAction = ActionHelper::createAction(pFileMenu, "E&xit", this, &lmcMainWindow::trayExitAction_triggered,
-                                          IconProvider::icon(IDR_CLOSE));
+                                          IconProvider::icon(IconId::Close));
   pToolsMenu = pMainMenu->addMenu("&Tools");
   historyAction = ActionHelper::createAction(pToolsMenu, "&History", this,
                                              &lmcMainWindow::trayHistoryAction_triggered,
-                                             IconProvider::icon(IDR_HISTORY),
+                                             IconProvider::icon(IconId::History),
                                              QKeySequence(Qt::CTRL | Qt::Key_H));
   transferAction = ActionHelper::createAction(pToolsMenu, "File &Transfers", this,
                                               &lmcMainWindow::trayFileAction_triggered,
-                                              IconProvider::icon(IDR_TRANSFER),
+                                              IconProvider::icon(IconId::Transfer),
                                               QKeySequence(Qt::CTRL | Qt::Key_J));
   pToolsMenu->addSeparator();
   settingsAction = ActionHelper::createAction(pToolsMenu, "&Preferences", this,
                                               &lmcMainWindow::traySettingsAction_triggered,
-                                              IconProvider::icon(IDR_TOOLS), QKeySequence::Preferences);
+                                              IconProvider::icon(IconId::Tools), QKeySequence::Preferences);
   pHelpMenu = pMainMenu->addMenu("&Help");
   helpAction = ActionHelper::createAction(pHelpMenu, "&Help", this, &lmcMainWindow::helpAction_triggered,
-                                          IconProvider::icon(IDR_QUESTION), QKeySequence::HelpContents);
+                                          IconProvider::icon(IconId::Question), QKeySequence::HelpContents);
   pHelpMenu->addSeparator();
   QString text = "%1 &online";
   onlineAction = ActionHelper::createAction(pHelpMenu, text.arg(lmcStrings::appName()), this,
                                             &lmcMainWindow::homePageAction_triggered,
-                                            IconProvider::icon(IDR_WEB));
+                                            IconProvider::icon(IconId::Web));
   updateAction = ActionHelper::createAction(pHelpMenu, "Check for &Updates", this,
                                             &lmcMainWindow::updateAction_triggered);
   aboutAction = ActionHelper::createAction(pHelpMenu, "&About", this, &lmcMainWindow::trayAboutAction_triggered,
-                                           IconProvider::icon(IDR_INFO));
+                                           IconProvider::icon(IconId::Info));
 
   layout()->setMenuBar(pMainMenu);
 }
@@ -754,27 +754,27 @@ void lmcMainWindow::createTrayMenu(void) {
   QString text = "&Show %1";
   trayShowAction = ActionHelper::createAction(pTrayMenu, text.arg(lmcStrings::appName()), this,
                                               &lmcMainWindow::trayShowAction_triggered,
-                                              IconProvider::icon(IDR_MESSENGER));
+                                              IconProvider::icon(IconId::Messenger));
   pTrayMenu->addSeparator();
   trayStatusAction = pTrayMenu->addMenu(pStatusMenu);
   trayStatusAction->setText("&Change Status");
   pTrayMenu->addSeparator();
   trayHistoryAction = ActionHelper::createAction(pTrayMenu, "&History", this,
                                                  &lmcMainWindow::trayHistoryAction_triggered,
-                                                 IconProvider::icon(IDR_HISTORY));
+                                                 IconProvider::icon(IconId::History));
   trayTransferAction = ActionHelper::createAction(pTrayMenu, "File &Transfers", this,
                                                   &lmcMainWindow::trayFileAction_triggered,
-                                                  IconProvider::icon(IDR_TRANSFER));
+                                                  IconProvider::icon(IconId::Transfer));
   pTrayMenu->addSeparator();
   traySettingsAction = ActionHelper::createAction(pTrayMenu, "&Preferences", this,
                                                   &lmcMainWindow::traySettingsAction_triggered,
-                                                  IconProvider::icon(IDR_TOOLS));
+                                                  IconProvider::icon(IconId::Tools));
   trayAboutAction = ActionHelper::createAction(pTrayMenu, "&About", this,
                                                &lmcMainWindow::trayAboutAction_triggered,
-                                               IconProvider::icon(IDR_INFO));
+                                               IconProvider::icon(IconId::Info));
   pTrayMenu->addSeparator();
   trayExitAction = ActionHelper::createAction(pTrayMenu, "E&xit", this, &lmcMainWindow::trayExitAction_triggered,
-                                              IconProvider::icon(IDR_CLOSE));
+                                              IconProvider::icon(IconId::Close));
 
   pTrayMenu->setDefaultAction(trayShowAction);
 }
@@ -861,27 +861,27 @@ void lmcMainWindow::createToolBar(void) {
   pToolBar->setToolButtonStyle(Qt::ToolButtonIconOnly);
   toolChatAction = ActionHelper::createAction(pToolBar, "&Conversation", this,
                                               &lmcMainWindow::userConversationAction_triggered,
-                                              IconProvider::icon(IDR_CHAT));
+                                              IconProvider::icon(IconId::Chat));
   toolChatAction->setEnabled(false);
   toolFileAction = ActionHelper::createAction(pToolBar, "Send &File", this,
                                               &lmcMainWindow::userFileAction_triggered,
-                                              IconProvider::icon(IDR_FILE));
+                                              IconProvider::icon(IconId::File));
   toolFileAction->setEnabled(false);
   QWidget* pSpacer1 = new QWidget(pToolBar);
   pSpacer1->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
   pToolBar->addWidget(pSpacer1);
   toolBroadcastAction = ActionHelper::createAction(pToolBar, "Send &Broadcast Message", this,
                                                    &lmcMainWindow::userBroadcastAction_triggered,
-                                                   IconProvider::icon(IDR_BROADCASTMSG));
+                                                   IconProvider::icon(IconId::Broadcast));
   QWidget* pSpacer2 = new QWidget(pToolBar);
   pSpacer2->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
   pToolBar->addWidget(pSpacer2);
   toolChatRoomAction = ActionHelper::createAction(pToolBar, "&New Chat Room", this,
                                                   &lmcMainWindow::chatRoomAction_triggered,
-                                                  IconProvider::icon(IDR_NEWCHATROOM));
+                                                  IconProvider::icon(IconId::NewChatRoom));
   toolPublicChatAction = ActionHelper::createAction(pToolBar, "&Public Chat", this,
                                                     &lmcMainWindow::publicChatAction_triggered,
-                                                    IconProvider::icon(IDR_CHATROOM));
+                                                    IconProvider::icon(IconId::ChatRoom));
 
   //	QToolBar buttons do not take Tab focus by default, so enable it explicitly.
   QToolButton* btnChat = qobject_cast<QToolButton*>(pToolBar->widgetForAction(toolChatAction));

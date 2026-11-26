@@ -334,7 +334,7 @@ void lmcBroadcastWindow::createToolBar(void) {
   //	create the emoji tool button
   pbtnEmoji = new lmcToolButton(pToolBar);
   pbtnEmoji->setObjectName(QStringLiteral("btnEmoji"));
-  pbtnEmoji->setIcon(IconProvider::icon(IDR_SMILEY));
+  pbtnEmoji->setIcon(IconProvider::icon(IconId::Smiley));
   pbtnEmoji->setPopupMode(QToolButton::InstantPopup);
   pbtnEmoji->setMenu(pEmojiMenu);
   pToolBar->addWidget(pbtnEmoji);

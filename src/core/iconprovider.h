@@ -2,6 +2,7 @@
 // Copyright (c) 2026 LAN Messenger.
 #pragma once
 
+#include <QHash>
 #include <QIcon>
 #include <QString>
 #include <QStringList>
@@ -10,12 +11,63 @@
 //  icon() returns the first loadable <id>.svg->.png->.ico; null is not cached.
 //  resolvedPath() is existence order, diagnostic only. setSearchPaths()
 //  replaces the list, keep builtin last.
+enum class IconId {
+  Close,
+  Decline = Close,
+  History,
+  Info,
+  Question,
+  Messenger,
+  Tools,
+  File,
+  Transfer,
+  Font,
+  FontColor,
+  Smiley,
+  Save,
+  Stop,
+  Folder,
+  Broadcast,
+  ChatRoom,
+  NewChatRoom,
+  AddContact,
+  SettingsGeneral,
+  SettingsAccount,
+  SettingsMessage,
+  SettingsHistory,
+  SettingsAlert,
+  SettingsNetwork,
+  SettingsTransfer,
+  SettingsTheme,
+  SettingsHotkey,
+  Refresh,
+  Web,
+  Chat,
+  Play,
+  SendFolder,
+  Send,
+  StatusOnline,
+  StatusAway,
+  StatusBusy,
+  StatusNoDisturb,
+  StatusOffline,
+  WindowOnline,
+  WindowAway,
+  WindowBusy,
+  WindowNoDisturb,
+  WindowOffline
+};
+
 class IconProvider {
 public:
-  static QIcon icon(const QString& id);
-  static QString resolvedPath(const QString& id);
+  static QIcon icon(IconId id);
+  static QString resolvedPath(IconId id);
   static void setSearchPaths(const QStringList& paths);
   static void resetSearchPaths();
   static void clearCache();
   static QStringList defaultSearchPaths();
 };
+
+inline size_t qHash(IconId id, size_t seed = 0) noexcept {
+  return ::qHash(static_cast<int>(id), seed);
+}

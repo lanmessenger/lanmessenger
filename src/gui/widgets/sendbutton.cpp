@@ -16,7 +16,7 @@ lmcSendButton::lmcSendButton(QWidget* parent)
   policy.setVerticalStretch(0);
   setSizePolicy(policy);
   setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
-  setIcon(IconProvider::icon(IDR_SEND));
+  setIcon(IconProvider::icon(IconId::Send));
   const int extent = style()->pixelMetric(QStyle::PM_SmallIconSize, nullptr, this);
   setIconSize(QSize(extent, extent));
   updateStyleSheet();

@@ -405,13 +405,13 @@ void lmcTransferWindow::createToolBar(void) {
   ui.toolBarLayout->addWidget(pToolBar);
 
   pactCancel = ActionHelper::createAction(pToolBar, "Cancel", this, &lmcTransferWindow::btnCancel_clicked,
-                                          IconProvider::icon(IDR_STOP));
+                                          IconProvider::icon(IconId::Stop));
   pToolBar->addSeparator();
   pactShowFolder = ActionHelper::createAction(pToolBar, "Show In Folder", this,
                                               &lmcTransferWindow::btnShowFolder_clicked,
-                                              IconProvider::icon(IDR_FOLDER));
+                                              IconProvider::icon(IconId::Folder));
   pactRemove = ActionHelper::createAction(pToolBar, "Remove From List", this, &lmcTransferWindow::btnRemove_clicked,
-                                          IconProvider::icon(IDR_DECLINE));
+                                          IconProvider::icon(IconId::Decline));
 }
 
 void lmcTransferWindow::setUIText(void) {

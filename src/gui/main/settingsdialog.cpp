@@ -116,15 +116,15 @@ void lmcSettingsDialog::init(void) {
   setWindowIcon(QIcon(IDR_APPICON));
 
   ui.lvCategories->setIconSize(QSize(32, 32));
-  ui.lvCategories->item(0)->setIcon(IconProvider::icon(IDR_GENERALSET));
-  ui.lvCategories->item(1)->setIcon(IconProvider::icon(IDR_ACCOUNTSET));
-  ui.lvCategories->item(2)->setIcon(IconProvider::icon(IDR_MESSAGESET));
-  ui.lvCategories->item(3)->setIcon(IconProvider::icon(IDR_HISTORYSET));
-  ui.lvCategories->item(4)->setIcon(IconProvider::icon(IDR_ALERTSET));
-  ui.lvCategories->item(5)->setIcon(IconProvider::icon(IDR_NETWORKSET));
-  ui.lvCategories->item(6)->setIcon(IconProvider::icon(IDR_TRANSFERSET));
-  ui.lvCategories->item(7)->setIcon(IconProvider::icon(IDR_THEMESET));
-  ui.lvCategories->item(8)->setIcon(IconProvider::icon(IDR_HOTKEYSET));
+  ui.lvCategories->item(0)->setIcon(IconProvider::icon(IconId::SettingsGeneral));
+  ui.lvCategories->item(1)->setIcon(IconProvider::icon(IconId::SettingsAccount));
+  ui.lvCategories->item(2)->setIcon(IconProvider::icon(IconId::SettingsMessage));
+  ui.lvCategories->item(3)->setIcon(IconProvider::icon(IconId::SettingsHistory));
+  ui.lvCategories->item(4)->setIcon(IconProvider::icon(IconId::SettingsAlert));
+  ui.lvCategories->item(5)->setIcon(IconProvider::icon(IconId::SettingsNetwork));
+  ui.lvCategories->item(6)->setIcon(IconProvider::icon(IconId::SettingsTransfer));
+  ui.lvCategories->item(7)->setIcon(IconProvider::icon(IconId::SettingsTheme));
+  ui.lvCategories->item(8)->setIcon(IconProvider::icon(IconId::SettingsHotkey));
 
   setPageHeaderStyle(ui.lblGeneralPage);
   setPageHeaderStyle(ui.lblAccountPage);
@@ -136,7 +136,7 @@ void lmcSettingsDialog::init(void) {
   setPageHeaderStyle(ui.lblThemePage);
   setPageHeaderStyle(ui.lblHotkeysPage);
 
-  ui.btnPlaySound->setIcon(IconProvider::icon(IDR_PLAY));
+  ui.btnPlaySound->setIcon(IconProvider::icon(IconId::Play));
 
   pPortValidator = new QIntValidator(1, 65535, this);
   ui.txtUDPPort->setValidator(pPortValidator);

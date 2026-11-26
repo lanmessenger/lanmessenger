@@ -7,45 +7,12 @@
 #include <QString>
 #include "definitions.h"
 #include "lmcstrings.h"
+#include "core/iconprovider.h"
 
 //	Resource name definitions
-//	Provider ids: use IconProvider::icon(); brand paths stay direct.
+//	Brand paths stay direct; icons go via IconId.
 #define IDR_APPICON ":/icons/application"
-#define IDR_CLOSE "action.close"
-#define IDR_HISTORY "action.history"
-#define IDR_INFO "action.info"
-#define IDR_QUESTION "action.question"
-#define IDR_MESSENGER "action.messenger"
-#define IDR_TOOLS "action.tools"
-#define IDR_FILE "action.file"
-#define IDR_TRANSFER "action.transfer"
-#define IDR_FONT "action.font"
-#define IDR_FONTCOLOR "action.fontcolor"
-#define IDR_SMILEY "action.smiley"
-#define IDR_SAVE "action.save"
 #define IDR_LOGOSMALL ":/images/logosmall"
-#define IDR_DECLINE IDR_CLOSE //	same image as IDR_CLOSE
-#define IDR_STOP "action.stop"
-#define IDR_FOLDER "action.folder"
-#define IDR_BROADCASTMSG "action.broadcast"
-#define IDR_CHATROOM "action.chatroom"
-#define IDR_NEWCHATROOM "action.newchatroom"
-#define IDR_ADDCONTACT "action.addcontact"
-#define IDR_GENERALSET "settings.general"
-#define IDR_ACCOUNTSET "settings.account"
-#define IDR_MESSAGESET "settings.message"
-#define IDR_HISTORYSET "settings.history"
-#define IDR_ALERTSET "settings.alert"
-#define IDR_NETWORKSET "settings.network"
-#define IDR_TRANSFERSET "settings.transfer"
-#define IDR_THEMESET "settings.theme"
-#define IDR_HOTKEYSET "settings.hotkey"
-#define IDR_REFRESH "action.refresh"
-#define IDR_WEB "action.web"
-#define IDR_CHAT "action.chat"
-#define IDR_PLAY "action.play"
-#define IDR_SENDFOLDER "action.sendfolder"
-#define IDR_SEND "action.send"
 
 #define IDR_LICENSETEXT ":/text/license"
 #define IDR_THANKSTEXT ":/text/thanks"
@@ -76,20 +43,10 @@ const QString fontStyle[] = {QStringLiteral("font-size:%1pt;").arg(kThemePointSi
                              QStringLiteral("font-size:%1pt;").arg(kThemePointSize[2])};
 
 //	status image definitions
-#define IDR_AVAILABLE "status.online"
-#define IDR_AWAY "status.away"
-#define IDR_BUSY "status.busy"
-#define IDR_NODISTURB "status.nodisturb"
-#define IDR_OFFLINE "status.offline"
-#define IDR_AVAILABLE_BBL "window.online"
-#define IDR_AWAY_BBL "window.away"
-#define IDR_BUSY_BBL "window.busy"
-#define IDR_NODISTURB_BBL "window.nodisturb"
-#define IDR_OFFLINE_BBL "window.offline"
-
-//const QString statusDesc[] = {"Available", "Busy", "Do Not Disturb", "Be Right Back", "Away", "Appear Offline"};
-const QString statusPic[] = {IDR_AVAILABLE, IDR_BUSY, IDR_NODISTURB, IDR_AWAY, IDR_AWAY, IDR_OFFLINE};
-const QString bubblePic[] = {IDR_AVAILABLE_BBL, IDR_BUSY_BBL, IDR_NODISTURB_BBL, IDR_AWAY_BBL, IDR_AWAY_BBL, IDR_OFFLINE_BBL};
+inline constexpr IconId statusPic[] = {IconId::StatusOnline, IconId::StatusBusy, IconId::StatusNoDisturb,
+                                       IconId::StatusAway, IconId::StatusAway, IconId::StatusOffline};
+inline constexpr IconId bubblePic[] = {IconId::WindowOnline, IconId::WindowBusy, IconId::WindowNoDisturb,
+                                       IconId::WindowAway, IconId::WindowAway, IconId::WindowOffline};
 
 //	Avatar definitions
 #define AVT_DEFAULT ":/avatars/default"

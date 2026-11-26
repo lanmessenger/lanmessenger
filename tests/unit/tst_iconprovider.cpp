@@ -32,19 +32,19 @@ void TstIconProvider::cleanup() {
 
 void TstIconProvider::builtinResolves() {
   //  Builtin png/ico set.
-  const QString sendPath = IconProvider::resolvedPath(QStringLiteral("action.send"));
-  QVERIFY2(!sendPath.isEmpty(), "action.send missing");
+  const QString sendPath = IconProvider::resolvedPath(IconId::Send);
+  QVERIFY2(!sendPath.isEmpty(), "Send missing");
   QVERIFY(sendPath.endsWith(QStringLiteral("action.send.png")));
-  QVERIFY(!IconProvider::icon(QStringLiteral("action.send")).isNull());
+  QVERIFY(!IconProvider::icon(IconId::Send).isNull());
 
-  QVERIFY(!IconProvider::resolvedPath(QStringLiteral("status.online")).isEmpty());
-  QVERIFY(!IconProvider::icon(QStringLiteral("status.online")).isNull());
+  QVERIFY(!IconProvider::resolvedPath(IconId::StatusOnline).isEmpty());
+  QVERIFY(!IconProvider::icon(IconId::StatusOnline).isNull());
 
   //  .ico layers intact.
-  const QString windowPath = IconProvider::resolvedPath(QStringLiteral("window.online"));
-  QVERIFY2(!windowPath.isEmpty(), "window.online missing");
+  const QString windowPath = IconProvider::resolvedPath(IconId::WindowOnline);
+  QVERIFY2(!windowPath.isEmpty(), "WindowOnline missing");
   QVERIFY(windowPath.endsWith(QStringLiteral("window.online.ico")));
-  QVERIFY(!IconProvider::icon(QStringLiteral("window.online")).isNull());
+  QVERIFY(!IconProvider::icon(IconId::WindowOnline).isNull());
 }
 
 void TstIconProvider::svgExistenceOrderWinsOverPng() {
@@ -60,8 +60,7 @@ void TstIconProvider::svgExistenceOrderWinsOverPng() {
   QVERIFY(pm.save(dir.filePath(QStringLiteral("action.send.png")), "PNG"));
 
   IconProvider::setSearchPaths({dir.path()});
-  QCOMPARE(IconProvider::resolvedPath(QStringLiteral("action.send")),
-           dir.filePath(QStringLiteral("action.send.svg")));
+  QCOMPARE(IconProvider::resolvedPath(IconId::Send), dir.filePath(QStringLiteral("action.send.svg")));
 }
 
 void TstIconProvider::brokenSvgFallsBackToPng() {
@@ -74,15 +73,14 @@ void TstIconProvider::brokenSvgFallsBackToPng() {
   svg.close();
   //  resolvedPath still prefers svg by order.
   IconProvider::setSearchPaths({dir.path()});
-  QCOMPARE(IconProvider::resolvedPath(QStringLiteral("action.send")),
-           dir.filePath(QStringLiteral("action.send.svg")));
-  QVERIFY(IconProvider::icon(QStringLiteral("action.send")).isNull());
+  QCOMPARE(IconProvider::resolvedPath(IconId::Send), dir.filePath(QStringLiteral("action.send.svg")));
+  QVERIFY(IconProvider::icon(IconId::Send).isNull());
 
   //  Adding png recovers without reset.
   QPixmap pm(16, 16);
   pm.fill(Qt::red);
   QVERIFY(pm.save(dir.filePath(QStringLiteral("action.send.png")), "PNG"));
-  QVERIFY(!IconProvider::icon(QStringLiteral("action.send")).isNull());
+  QVERIFY(!IconProvider::icon(IconId::Send).isNull());
 }
 
 void TstIconProvider::userWinsOverBuiltin() {
@@ -93,17 +91,21 @@ void TstIconProvider::userWinsOverBuiltin() {
   QVERIFY(pm.save(dir.filePath(QStringLiteral("action.send.png")), "PNG"));
 
   IconProvider::setSearchPaths({dir.path(), QStringLiteral(":/icons/default")});
-  QCOMPARE(IconProvider::resolvedPath(QStringLiteral("action.send")),
-           dir.filePath(QStringLiteral("action.send.png")));
-  QVERIFY(!IconProvider::icon(QStringLiteral("action.send")).isNull());
+  QCOMPARE(IconProvider::resolvedPath(IconId::Send), dir.filePath(QStringLiteral("action.send.png")));
+  QVERIFY(!IconProvider::icon(IconId::Send).isNull());
 }
 
 void TstIconProvider::missingFallsBack() {
   QTemporaryDir dir;
   QVERIFY(dir.isValid());
   IconProvider::setSearchPaths({dir.path()});
-  QVERIFY(IconProvider::resolvedPath(QStringLiteral("no.such.id")).isEmpty());
-  QVERIFY(IconProvider::icon(QStringLiteral("no.such.id")).isNull());
+  QVERIFY(IconProvider::resolvedPath(IconId::Send).isEmpty());
+  QVERIFY(IconProvider::icon(IconId::Send).isNull());
+
+  //  Invalid value covers the idToString default branch.
+  const IconId invalid = static_cast<IconId>(999);
+  QVERIFY(IconProvider::resolvedPath(invalid).isEmpty());
+  QVERIFY(IconProvider::icon(invalid).isNull());
 }
 
 QTEST_MAIN(TstIconProvider)

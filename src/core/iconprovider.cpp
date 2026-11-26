@@ -16,8 +16,8 @@ QMutex& cacheMutex() {
   return mutex;
 }
 
-QHash<QString, QIcon>& iconCache() {
-  static QHash<QString, QIcon> cache;
+QHash<IconId, QIcon>& iconCache() {
+  static QHash<IconId, QIcon> cache;
   return cache;
 }
 
@@ -26,12 +26,104 @@ QStringList& searchPathsStorage() {
   return paths;
 }
 
-QStringList candidatePathsFor(const QString& id, const QStringList& bases) {
+QString idToString(IconId id) {
+  switch(id) {
+  case IconId::Close:
+    return QStringLiteral("action.close");
+  case IconId::History:
+    return QStringLiteral("action.history");
+  case IconId::Info:
+    return QStringLiteral("action.info");
+  case IconId::Question:
+    return QStringLiteral("action.question");
+  case IconId::Messenger:
+    return QStringLiteral("action.messenger");
+  case IconId::Tools:
+    return QStringLiteral("action.tools");
+  case IconId::File:
+    return QStringLiteral("action.file");
+  case IconId::Transfer:
+    return QStringLiteral("action.transfer");
+  case IconId::Font:
+    return QStringLiteral("action.font");
+  case IconId::FontColor:
+    return QStringLiteral("action.fontcolor");
+  case IconId::Smiley:
+    return QStringLiteral("action.smiley");
+  case IconId::Save:
+    return QStringLiteral("action.save");
+  case IconId::Stop:
+    return QStringLiteral("action.stop");
+  case IconId::Folder:
+    return QStringLiteral("action.folder");
+  case IconId::Broadcast:
+    return QStringLiteral("action.broadcast");
+  case IconId::ChatRoom:
+    return QStringLiteral("action.chatroom");
+  case IconId::NewChatRoom:
+    return QStringLiteral("action.newchatroom");
+  case IconId::AddContact:
+    return QStringLiteral("action.addcontact");
+  case IconId::SettingsGeneral:
+    return QStringLiteral("settings.general");
+  case IconId::SettingsAccount:
+    return QStringLiteral("settings.account");
+  case IconId::SettingsMessage:
+    return QStringLiteral("settings.message");
+  case IconId::SettingsHistory:
+    return QStringLiteral("settings.history");
+  case IconId::SettingsAlert:
+    return QStringLiteral("settings.alert");
+  case IconId::SettingsNetwork:
+    return QStringLiteral("settings.network");
+  case IconId::SettingsTransfer:
+    return QStringLiteral("settings.transfer");
+  case IconId::SettingsTheme:
+    return QStringLiteral("settings.theme");
+  case IconId::SettingsHotkey:
+    return QStringLiteral("settings.hotkey");
+  case IconId::Refresh:
+    return QStringLiteral("action.refresh");
+  case IconId::Web:
+    return QStringLiteral("action.web");
+  case IconId::Chat:
+    return QStringLiteral("action.chat");
+  case IconId::Play:
+    return QStringLiteral("action.play");
+  case IconId::SendFolder:
+    return QStringLiteral("action.sendfolder");
+  case IconId::Send:
+    return QStringLiteral("action.send");
+  case IconId::StatusOnline:
+    return QStringLiteral("status.online");
+  case IconId::StatusAway:
+    return QStringLiteral("status.away");
+  case IconId::StatusBusy:
+    return QStringLiteral("status.busy");
+  case IconId::StatusNoDisturb:
+    return QStringLiteral("status.nodisturb");
+  case IconId::StatusOffline:
+    return QStringLiteral("status.offline");
+  case IconId::WindowOnline:
+    return QStringLiteral("window.online");
+  case IconId::WindowAway:
+    return QStringLiteral("window.away");
+  case IconId::WindowBusy:
+    return QStringLiteral("window.busy");
+  case IconId::WindowNoDisturb:
+    return QStringLiteral("window.nodisturb");
+  case IconId::WindowOffline:
+    return QStringLiteral("window.offline");
+  }
+  return QString();
+}
+
+QStringList candidatePathsFor(const QString& name, const QStringList& bases) {
   QStringList out;
   static const char* kExts[] = {"svg", "png", "ico"};
   for(const QString& base : bases) {
     for(const char* ext : kExts) {
-      const QString candidate = base + QLatin1Char('/') + id + QLatin1Char('.') + QLatin1String(ext);
+      const QString candidate = base + QLatin1Char('/') + name + QLatin1Char('.') + QLatin1String(ext);
       if(QFile::exists(candidate))
         out.append(candidate);
     }
@@ -62,20 +154,22 @@ void IconProvider::clearCache() {
   iconCache().clear();
 }
 
-QString IconProvider::resolvedPath(const QString& id) {
-  if(id.isEmpty())
+QString IconProvider::resolvedPath(IconId id) {
+  const QString name = idToString(id);
+  if(name.isEmpty())
     return QString();
 
   QMutexLocker locker(&cacheMutex());
   const QStringList paths = searchPathsStorage();
   locker.unlock();
 
-  return candidatePathsFor(id, paths).value(0);
+  return candidatePathsFor(name, paths).value(0);
 }
 
-QIcon IconProvider::icon(const QString& id) {
-  if(id.isEmpty()) {
-    qCWarning(lmcUi, "IconProvider: no icon for empty id");
+QIcon IconProvider::icon(IconId id) {
+  const QString earlyName = idToString(id);
+  if(earlyName.isEmpty()) {
+    qCWarning(lmcUi, "IconProvider: no icon for invalid id '%d'", static_cast<int>(id));
     return QIcon();
   }
 
@@ -91,7 +185,8 @@ QIcon IconProvider::icon(const QString& id) {
   locker.unlock();
 
   //  First loadable wins; QIcon keeps .ico layers and picks @2x.
-  const QStringList candidates = candidatePathsFor(id, paths);
+  const QString name = earlyName;
+  const QStringList candidates = candidatePathsFor(name, paths);
   for(const QString& candidate : candidates) {
     const QIcon loaded(candidate);
     if(!loaded.isNull()) {
@@ -103,8 +198,8 @@ QIcon IconProvider::icon(const QString& id) {
 
   //  No null caching, a later call retries.
   if(candidates.isEmpty())
-    qCWarning(lmcUi, "IconProvider: no icon for id '%s'", qPrintable(id));
+    qCWarning(lmcUi, "IconProvider: no icon for id '%s'", qPrintable(name));
   else
-    qCWarning(lmcUi, "IconProvider: no loadable icon for id '%s'", qPrintable(id));
+    qCWarning(lmcUi, "IconProvider: no loadable icon for id '%s'", qPrintable(name));
   return QIcon();
 }

@@ -643,16 +643,16 @@ void lmcChatWindow::createToolBar(void) {
   ChatHelper::applyCompactToolBarIcons(pToolBar);
 
   pFontAction = ActionHelper::createAction(pToolBar, "Change Font...", this, &lmcChatWindow::btnFont_clicked,
-                                           IconProvider::icon(IDR_FONT));
+                                           IconProvider::icon(IconId::Font));
   pFontColorAction = ActionHelper::createAction(pToolBar, "Change Color...", this,
                                                 &lmcChatWindow::btnFontColor_clicked,
-                                                IconProvider::icon(IDR_FONTCOLOR));
+                                                IconProvider::icon(IconId::FontColor));
 
   pToolBar->addSeparator();
 
   pbtnEmoji = new lmcToolButton(pToolBar);
   pbtnEmoji->setObjectName(QStringLiteral("btnEmoji"));
-  pbtnEmoji->setIcon(IconProvider::icon(IDR_SMILEY));
+  pbtnEmoji->setIcon(IconProvider::icon(IconId::Smiley));
   pbtnEmoji->setPopupMode(QToolButton::InstantPopup);
   pbtnEmoji->setMenu(pEmojiMenu);
   pToolBar->addWidget(pbtnEmoji);
@@ -660,18 +660,18 @@ void lmcChatWindow::createToolBar(void) {
   pToolBar->addSeparator();
 
   pFileAction = ActionHelper::createAction(pToolBar, "Send A &File...", this, &lmcChatWindow::btnFile_clicked,
-                                           IconProvider::icon(IDR_FILE), QKeySequence::Open);
+                                           IconProvider::icon(IconId::File), QKeySequence::Open);
   bool fileCap = ((peerCaps.value(peerId) & UC_File) == UC_File);
   pFileAction->setEnabled(fileCap);
   pFolderAction = ActionHelper::createAction(pToolBar, "Send A Fol&der...", this, &lmcChatWindow::btnFolder_clicked,
-                                             IconProvider::icon(IDR_SENDFOLDER));
+                                             IconProvider::icon(IconId::SendFolder));
   bool folderCap = ((peerCaps.value(peerId) & UC_Folder) == UC_Folder);
   pFolderAction->setEnabled(folderCap);
 
   pToolBar->addSeparator();
 
   pSaveAction = ActionHelper::createAction(pToolBar, "&Save As...", this, &lmcChatWindow::btnSave_clicked,
-                                           IconProvider::icon(IDR_SAVE), QKeySequence::Save);
+                                           IconProvider::icon(IconId::Save), QKeySequence::Save);
   pSaveAction->setEnabled(false);
 
   QWidget* pSpacer = new QWidget(pToolBar);
@@ -680,10 +680,10 @@ void lmcChatWindow::createToolBar(void) {
 
   pTransferAction = ActionHelper::createAction(pToolBar, "File &Transfers", this,
                                                &lmcChatWindow::btnTransfers_clicked,
-                                               IconProvider::icon(IDR_TRANSFER),
+                                               IconProvider::icon(IconId::Transfer),
                                                QKeySequence(Qt::CTRL | Qt::Key_J));
   pHistoryAction = ActionHelper::createAction(pToolBar, "&History", this, &lmcChatWindow::btnHistory_clicked,
-                                              IconProvider::icon(IDR_HISTORY),
+                                              IconProvider::icon(IconId::History),
                                               QKeySequence(Qt::CTRL | Qt::Key_H));
 }
 
