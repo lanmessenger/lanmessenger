@@ -227,7 +227,7 @@ if(WIN32)
     list(JOIN _lmc_rc_nums "," LMC_RC_NUMERIC)
     set(LMC_RC_VERSION_STR "${LMC_VERSION}")
     # Generated .rc lives in binary dir, so the icon path must be absolute.
-    set(LMC_RC_ICO_PATH "${CMAKE_CURRENT_SOURCE_DIR}/app/lmc.ico")
+    set(LMC_RC_ICO_PATH "${CMAKE_CURRENT_SOURCE_DIR}/resources/icons/lmc.ico")
     message(STATUS "LMC Windows VERSIONINFO: ${LMC_RC_NUMERIC} (${LMC_RC_VERSION_STR})")
     configure_file(app/lmcwin32.rc.in ${CMAKE_CURRENT_BINARY_DIR}/lmcwin32.rc @ONLY)
     target_sources(lmc PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/lmcwin32.rc)
