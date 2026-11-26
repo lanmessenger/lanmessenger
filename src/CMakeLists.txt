@@ -27,6 +27,7 @@ add_library(lmc_core STATIC
     gui/chat/emojipickeraction.cpp
     gui/chat/emojihighlighter.cpp
     core/crypto.cpp
+    core/iconprovider.cpp
     network/datagram.cpp
     messaging/filemessagingproc.cpp
     storage/historystore.cpp
@@ -86,6 +87,7 @@ add_library(lmc_core STATIC
     gui/chat/chatmessageview.h
     gui/chat/chatroomwindow.h
     core/crypto.h
+    core/iconprovider.h
     network/datagram.h
     core/definitions.h
     storage/historystore.h

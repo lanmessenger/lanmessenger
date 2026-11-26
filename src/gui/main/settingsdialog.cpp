@@ -15,7 +15,7 @@
 #include <QApplication>
 #include <QPalette>
 #include <QIcon>
-#include <QPixmap>
+#include "core/iconprovider.h"
 #include "core/shared.h"
 #include "core/lmccategories.h"
 #include "core/settings.h"
@@ -116,15 +116,15 @@ void lmcSettingsDialog::init(void) {
   setWindowIcon(QIcon(IDR_APPICON));
 
   ui.lvCategories->setIconSize(QSize(32, 32));
-  ui.lvCategories->item(0)->setIcon(QIcon(QPixmap(IDR_GENERALSET, "PNG")));
-  ui.lvCategories->item(1)->setIcon(QIcon(QPixmap(IDR_ACCOUNTSET, "PNG")));
-  ui.lvCategories->item(2)->setIcon(QIcon(QPixmap(IDR_MESSAGESET, "PNG")));
-  ui.lvCategories->item(3)->setIcon(QIcon(QPixmap(IDR_HISTORYSET, "PNG")));
-  ui.lvCategories->item(4)->setIcon(QIcon(QPixmap(IDR_ALERTSET, "PNG")));
-  ui.lvCategories->item(5)->setIcon(QIcon(QPixmap(IDR_NETWORKSET, "PNG")));
-  ui.lvCategories->item(6)->setIcon(QIcon(QPixmap(IDR_TRANSFERSET, "PNG")));
-  ui.lvCategories->item(7)->setIcon(QIcon(QPixmap(IDR_THEMESET, "PNG")));
-  ui.lvCategories->item(8)->setIcon(QIcon(QPixmap(IDR_HOTKEYSET, "PNG")));
+  ui.lvCategories->item(0)->setIcon(IconProvider::icon(IDR_GENERALSET));
+  ui.lvCategories->item(1)->setIcon(IconProvider::icon(IDR_ACCOUNTSET));
+  ui.lvCategories->item(2)->setIcon(IconProvider::icon(IDR_MESSAGESET));
+  ui.lvCategories->item(3)->setIcon(IconProvider::icon(IDR_HISTORYSET));
+  ui.lvCategories->item(4)->setIcon(IconProvider::icon(IDR_ALERTSET));
+  ui.lvCategories->item(5)->setIcon(IconProvider::icon(IDR_NETWORKSET));
+  ui.lvCategories->item(6)->setIcon(IconProvider::icon(IDR_TRANSFERSET));
+  ui.lvCategories->item(7)->setIcon(IconProvider::icon(IDR_THEMESET));
+  ui.lvCategories->item(8)->setIcon(IconProvider::icon(IDR_HOTKEYSET));
 
   setPageHeaderStyle(ui.lblGeneralPage);
   setPageHeaderStyle(ui.lblAccountPage);
@@ -136,7 +136,7 @@ void lmcSettingsDialog::init(void) {
   setPageHeaderStyle(ui.lblThemePage);
   setPageHeaderStyle(ui.lblHotkeysPage);
 
-  ui.btnPlaySound->setIcon(QIcon(QPixmap(IDR_PLAY, "PNG")));
+  ui.btnPlaySound->setIcon(IconProvider::icon(IDR_PLAY));
 
   pPortValidator = new QIntValidator(1, 65535, this);
   ui.txtUDPPort->setValidator(pPortValidator);

@@ -3,8 +3,8 @@
 
 #include <QEvent>
 #include <QIcon>
-#include <QPixmap>
 #include <QStyle>
+#include "core/iconprovider.h"
 #include "core/uidefinitions.h"
 #include "sendbutton.h"
 
@@ -16,7 +16,7 @@ lmcSendButton::lmcSendButton(QWidget* parent)
   policy.setVerticalStretch(0);
   setSizePolicy(policy);
   setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
-  setIcon(QIcon(QPixmap(IDR_SEND, "PNG")));
+  setIcon(IconProvider::icon(IDR_SEND));
   const int extent = style()->pixelMetric(QStyle::PM_SmallIconSize, nullptr, this);
   setIconSize(QSize(extent, extent));
   updateStyleSheet();

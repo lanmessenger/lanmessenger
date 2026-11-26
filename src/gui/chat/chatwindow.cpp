@@ -24,9 +24,9 @@
 #include <QMimeData>
 #include <QDir>
 #include <QApplication>
-#include <QPixmap>
 #include <QIcon>
 #include <QDateTime>
+#include "core/iconprovider.h"
 #include "core/shared.h"
 #include "core/settings.h"
 #include "core/stdlocation.h"
@@ -120,7 +120,7 @@ void lmcChatWindow::init(User* pLocalUser, User* pRemoteUser, bool connected) {
 
   int index = Helper::statusIndexFromCode(pRemoteUser->status);
   if(index != -1) {
-    setWindowIcon(QIcon(bubblePic[index]));
+    setWindowIcon(IconProvider::icon(bubblePic[index]));
     if(statusType[index] == StatusTypeOffline)
       showStatus(IT_Offline, true);
     else if(statusType[index] == StatusTypeAway)
@@ -240,7 +240,7 @@ void lmcChatWindow::receiveMessage(MessageType type, QString* lpszUserId, XmlMes
     data = pMessage->data(XN_STATUS);
     statusIndex = Helper::statusIndexFromCode(data);
     if(statusIndex != -1) {
-      setWindowIcon(QIcon(bubblePic[statusIndex]));
+      setWindowIcon(IconProvider::icon(bubblePic[statusIndex]));
       statusType[statusIndex] == StatusTypeOffline ? showStatus(IT_Offline, true) : showStatus(IT_Offline, false);
       statusType[statusIndex] == StatusTypeBusy ? showStatus(IT_Busy, true) : showStatus(IT_Busy, false);
       statusType[statusIndex] == StatusTypeAway ? showStatus(IT_Away, true) : showStatus(IT_Away, false);
@@ -643,16 +643,16 @@ void lmcChatWindow::createToolBar(void) {
   ChatHelper::applyCompactToolBarIcons(pToolBar);
 
   pFontAction = ActionHelper::createAction(pToolBar, "Change Font...", this, &lmcChatWindow::btnFont_clicked,
-                                           QIcon(QPixmap(IDR_FONT, "PNG")));
+                                           IconProvider::icon(IDR_FONT));
   pFontColorAction = ActionHelper::createAction(pToolBar, "Change Color...", this,
                                                 &lmcChatWindow::btnFontColor_clicked,
-                                                QIcon(QPixmap(IDR_FONTCOLOR, "PNG")));
+                                                IconProvider::icon(IDR_FONTCOLOR));
 
   pToolBar->addSeparator();
 
   pbtnEmoji = new lmcToolButton(pToolBar);
   pbtnEmoji->setObjectName(QStringLiteral("btnEmoji"));
-  pbtnEmoji->setIcon(QIcon(QPixmap(IDR_SMILEY, "PNG")));
+  pbtnEmoji->setIcon(IconProvider::icon(IDR_SMILEY));
   pbtnEmoji->setPopupMode(QToolButton::InstantPopup);
   pbtnEmoji->setMenu(pEmojiMenu);
   pToolBar->addWidget(pbtnEmoji);
@@ -660,18 +660,18 @@ void lmcChatWindow::createToolBar(void) {
   pToolBar->addSeparator();
 
   pFileAction = ActionHelper::createAction(pToolBar, "Send A &File...", this, &lmcChatWindow::btnFile_clicked,
-                                           QIcon(QPixmap(IDR_FILE, "PNG")), QKeySequence::Open);
+                                           IconProvider::icon(IDR_FILE), QKeySequence::Open);
   bool fileCap = ((peerCaps.value(peerId) & UC_File) == UC_File);
   pFileAction->setEnabled(fileCap);
   pFolderAction = ActionHelper::createAction(pToolBar, "Send A Fol&der...", this, &lmcChatWindow::btnFolder_clicked,
-                                             QIcon(QPixmap(IDR_SENDFOLDER, "PNG")));
+                                             IconProvider::icon(IDR_SENDFOLDER));
   bool folderCap = ((peerCaps.value(peerId) & UC_Folder) == UC_Folder);
   pFolderAction->setEnabled(folderCap);
 
   pToolBar->addSeparator();
 
   pSaveAction = ActionHelper::createAction(pToolBar, "&Save As...", this, &lmcChatWindow::btnSave_clicked,
-                                           QIcon(QPixmap(IDR_SAVE, "PNG")), QKeySequence::Save);
+                                           IconProvider::icon(IDR_SAVE), QKeySequence::Save);
   pSaveAction->setEnabled(false);
 
   QWidget* pSpacer = new QWidget(pToolBar);
@@ -680,10 +680,10 @@ void lmcChatWindow::createToolBar(void) {
 
   pTransferAction = ActionHelper::createAction(pToolBar, "File &Transfers", this,
                                                &lmcChatWindow::btnTransfers_clicked,
-                                               QIcon(QPixmap(IDR_TRANSFER, "PNG")),
+                                               IconProvider::icon(IDR_TRANSFER),
                                                QKeySequence(Qt::CTRL | Qt::Key_J));
   pHistoryAction = ActionHelper::createAction(pToolBar, "&History", this, &lmcChatWindow::btnHistory_clicked,
-                                              QIcon(QPixmap(IDR_HISTORY, "PNG")),
+                                              IconProvider::icon(IDR_HISTORY),
                                               QKeySequence(Qt::CTRL | Qt::Key_H));
 }
 

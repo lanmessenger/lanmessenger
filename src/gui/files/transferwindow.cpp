@@ -16,6 +16,7 @@
 #include <QKeyEvent>
 #include <QSignalBlocker>
 #include <algorithm>
+#include "core/iconprovider.h"
 #include "core/shared.h"
 #include "core/lmccategories.h"
 #include "core/settings.h"
@@ -404,13 +405,13 @@ void lmcTransferWindow::createToolBar(void) {
   ui.toolBarLayout->addWidget(pToolBar);
 
   pactCancel = ActionHelper::createAction(pToolBar, "Cancel", this, &lmcTransferWindow::btnCancel_clicked,
-                                          QIcon(QPixmap(IDR_STOP, "PNG")));
+                                          IconProvider::icon(IDR_STOP));
   pToolBar->addSeparator();
   pactShowFolder = ActionHelper::createAction(pToolBar, "Show In Folder", this,
                                               &lmcTransferWindow::btnShowFolder_clicked,
-                                              QIcon(QPixmap(IDR_FOLDER, "PNG")));
+                                              IconProvider::icon(IDR_FOLDER));
   pactRemove = ActionHelper::createAction(pToolBar, "Remove From List", this, &lmcTransferWindow::btnRemove_clicked,
-                                          QIcon(QPixmap(IDR_DECLINE, "PNG")));
+                                          IconProvider::icon(IDR_DECLINE));
 }
 
 void lmcTransferWindow::setUIText(void) {
@@ -446,19 +447,19 @@ void lmcTransferWindow::setButtonState(FileView::TransferState state) {
 }
 
 QPixmap lmcTransferWindow::getIcon(QString filePath) {
-  QFileIconProvider iconProvider;
+  QFileIconProvider fileIconProvider;
   QFileInfo fileInfo(filePath);
   QPixmap icon;
 
   if(QFile::exists(filePath))
-    icon = iconProvider.icon(fileInfo).pixmap(32, 32);
+    icon = fileIconProvider.icon(fileInfo).pixmap(32, 32);
   else {
     QString fileName = fileInfo.fileName();
     QString path = QDir::temp().absoluteFilePath(fileName);
     QFile file(path);
     file.open(QIODevice::WriteOnly);
     file.close();
-    icon = iconProvider.icon(QFileInfo(path)).pixmap(32, 32);
+    icon = fileIconProvider.icon(QFileInfo(path)).pixmap(32, 32);
     QFile::remove(path);
   }
 

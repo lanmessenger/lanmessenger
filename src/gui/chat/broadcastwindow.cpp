@@ -12,7 +12,7 @@
 #include <QKeyEvent>
 #include <QCloseEvent>
 #include <QIcon>
-#include <QPixmap>
+#include "core/iconprovider.h"
 #include "core/settings.h"
 #include "core/uidefinitions.h"
 #include "messaging/xmlmessage.h"
@@ -334,7 +334,7 @@ void lmcBroadcastWindow::createToolBar(void) {
   //	create the emoji tool button
   pbtnEmoji = new lmcToolButton(pToolBar);
   pbtnEmoji->setObjectName(QStringLiteral("btnEmoji"));
-  pbtnEmoji->setIcon(QIcon(QPixmap(IDR_SMILEY, "PNG")));
+  pbtnEmoji->setIcon(IconProvider::icon(IDR_SMILEY));
   pbtnEmoji->setPopupMode(QToolButton::InstantPopup);
   pbtnEmoji->setMenu(pEmojiMenu);
   pToolBar->addWidget(pbtnEmoji);

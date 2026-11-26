@@ -22,6 +22,7 @@
 #include <QPixmap>
 #include <QIcon>
 #include <QDateTime>
+#include "core/iconprovider.h"
 #include "core/shared.h"
 #include "core/settings.h"
 #include "core/uidefinitions.h"
@@ -217,7 +218,7 @@ void lmcChatRoomWindow::addUser(User* pUser) {
   pItem->setText(0, pUser->name);
 
   if(index != -1)
-    pItem->setIcon(0, QIcon(QPixmap(statusPic[index], "PNG")));
+    pItem->setIcon(0, IconProvider::icon(statusPic[index]));
 
   lmcUserTreeWidgetGroupItem* pGroupItem = (lmcUserTreeWidgetGroupItem*)getGroupItem(&GroupId);
   pGroupItem->addChild(pItem);
@@ -627,16 +628,16 @@ void lmcChatRoomWindow::createToolBar(void) {
   ChatHelper::applyCompactToolBarIcons(pToolBar);
 
   pFontAction = ActionHelper::createAction(pToolBar, "Change Font...", this, &lmcChatRoomWindow::btnFont_clicked,
-                                           QIcon(QPixmap(IDR_FONT, "PNG")));
+                                           IconProvider::icon(IDR_FONT));
   pFontColorAction = ActionHelper::createAction(pToolBar, "Change Color...", this,
                                                 &lmcChatRoomWindow::btnFontColor_clicked,
-                                                QIcon(QPixmap(IDR_FONTCOLOR, "PNG")));
+                                                IconProvider::icon(IDR_FONTCOLOR));
 
   pToolBar->addSeparator();
 
   pbtnEmoji = new lmcToolButton(pToolBar);
   pbtnEmoji->setObjectName(QStringLiteral("btnEmoji"));
-  pbtnEmoji->setIcon(QIcon(QPixmap(IDR_SMILEY, "PNG")));
+  pbtnEmoji->setIcon(IconProvider::icon(IDR_SMILEY));
   pbtnEmoji->setPopupMode(QToolButton::InstantPopup);
   pbtnEmoji->setMenu(pEmojiMenu);
   pToolBar->addWidget(pbtnEmoji);
@@ -644,7 +645,7 @@ void lmcChatRoomWindow::createToolBar(void) {
   pToolBar->addSeparator();
 
   pSaveAction = ActionHelper::createAction(pToolBar, "&Save As...", this, &lmcChatRoomWindow::btnSave_clicked,
-                                           QIcon(QPixmap(IDR_SAVE, "PNG")), QKeySequence::Save);
+                                           IconProvider::icon(IDR_SAVE), QKeySequence::Save);
   pSaveAction->setEnabled(false);
 
   ui.contactsBar->setMovable(false);
@@ -655,7 +656,7 @@ void lmcChatRoomWindow::createToolBar(void) {
   if(groupMode) {
     addContactAction = ActionHelper::createAction(ui.contactsBar, "&Add Contacts...", this,
                                                   &lmcChatRoomWindow::addContactAction_triggered,
-                                                  QIcon(QPixmap(IDR_ADDCONTACT, "PNG")));
+                                                  IconProvider::icon(IDR_ADDCONTACT));
   }
 }
 
@@ -809,7 +810,7 @@ void lmcChatRoomWindow::setMessageFont(QFont& font) {
 void lmcChatRoomWindow::updateStatusImage(QTreeWidgetItem* pItem, QString* lpszStatus) {
   int index = Helper::statusIndexFromCode(*lpszStatus);
   if(index != -1)
-    pItem->setIcon(0, QIcon(QPixmap(statusPic[index], "PNG")));
+    pItem->setIcon(0, IconProvider::icon(statusPic[index]));
 }
 
 QTreeWidgetItem* lmcChatRoomWindow::getUserItem(QString* lpszUserId) {
