@@ -20,16 +20,9 @@
         <file alias="fontcolor">resources/images/fontcolor.png</file>
         <file alias="smiley">resources/images/smiley.png</file>
         <file alias="save">resources/images/save.png</file>
-        <file alias="paint">resources/images/paint.png</file>
-        <file alias="logo">resources/images/logo.png</file>
-        <file alias="pixel">resources/images/pixel.png</file>
-        <file alias="critical">resources/images/critical.png</file>
-        <file alias="accept">resources/images/accept.png</file>
         <file alias="stop">resources/images/stop.png</file>
         <file alias="folder">resources/images/folder.png</file>
         <file alias="broadcastmsg">resources/images/broadcastmsg.png</file>
-        <file alias="criticalmsg">resources/images/criticalmsg.png</file>
-        <file alias="filemsg">resources/images/filemsg.png</file>
         <file alias="systemsettings">resources/images/systemsettings.png</file>
         <file alias="alertsettings">resources/images/alertsettings.png</file>
         <file alias="historysettings">resources/images/historysettings.png</file>
