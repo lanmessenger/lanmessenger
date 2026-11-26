@@ -97,3 +97,20 @@ Real Sends Mock Receives
     Wait Until Keyword Succeeds    45s    5s
     ...    Send From Real And Expect Event    e2e-hyb-002
     Grab Screenshot    output_file=${OUTPUT_DIR}${/}08-chat-mock-with-text.png    locator=name=ChatWindow visible=true
+
+Mock Restart Returns By Itself
+    [Documentation]    App-visible epoch migration: the mock departs and
+    ...    returns under the same name; the contact row comes back on its
+    ...    own (proven by re-resolving it in the tree) and delivery
+    ...    resumes, no manual refresh.
+    Open Chat With Mock
+    ${c}=    Wait For Contact Ready    ${MOCK}    ${APP_NAME}    timeout=15s
+    Wait Until Keyword Succeeds    45s    3s
+    ...    Send From Mock And Expect In Log    ${c}[userId]    e2e-hyb-003
+    Remove Peer    ${MOCK}
+    Add Peer    ${MOCK}
+    Wait For Contact Ready    ${MOCK}    ${APP_NAME}    timeout=30s
+    Open Chat With Mock
+    ${c2}=    Wait For Contact Ready    ${MOCK}    ${APP_NAME}    timeout=15s
+    Wait Until Keyword Succeeds    45s    3s
+    ...    Send From Mock And Expect In Log    ${c2}[userId]    e2e-hyb-004
