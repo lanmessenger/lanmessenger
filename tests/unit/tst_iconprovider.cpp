@@ -16,6 +16,9 @@ private slots:
   void init();
   void cleanup();
   void builtinResolves();
+  void packsScan();
+  void packDisplayNames();
+  void unknownPackFallsBackToDefault();
   void svgExistenceOrderWinsOverPng();
   void brokenSvgFallsBackToPng();
   void userWinsOverBuiltin();
@@ -45,6 +48,35 @@ void TstIconProvider::builtinResolves() {
   QVERIFY2(!windowPath.isEmpty(), "WindowOnline missing");
   QVERIFY(windowPath.endsWith(QStringLiteral("window.online.ico")));
   QVERIFY(!IconProvider::icon(IconId::WindowOnline).isNull());
+}
+
+void TstIconProvider::packsScan() {
+  const QStringList packs = IconProvider::availablePacks();
+  QVERIFY(packs.contains(QStringLiteral("default")));
+  QVERIFY(packs.contains(QStringLiteral("papirus")));
+  QVERIFY(packs.contains(QStringLiteral("papirus-color")));
+  QCOMPARE(packs.first(), QStringLiteral("default"));
+}
+
+void TstIconProvider::packDisplayNames() {
+  QCOMPARE(IconProvider::displayNameFor(QStringLiteral("default")), QStringLiteral("Default"));
+  QCOMPARE(IconProvider::displayNameFor(QStringLiteral("papirus")), QStringLiteral("Papirus"));
+  QCOMPARE(IconProvider::displayNameFor(QStringLiteral("papirus-color")), QStringLiteral("Papirus Color"));
+  QCOMPARE(IconProvider::displayNameFor(QStringLiteral("foo-bar_baz")), QStringLiteral("Foo bar baz"));
+}
+
+void TstIconProvider::unknownPackFallsBackToDefault() {
+  QCOMPARE(IconProvider::searchPathsFor(QStringLiteral("default")), IconProvider::defaultSearchPaths());
+  const QStringList paths = IconProvider::searchPathsFor(QStringLiteral("papirus"));
+  QCOMPARE(paths.size(), 3);
+  QVERIFY(paths.first().startsWith(QStringLiteral(":/icons/papirus/")));
+  QCOMPARE(paths.at(1), QStringLiteral(":/icons/papirus"));
+  QCOMPARE(paths.last(), QStringLiteral(":/icons/default"));
+
+  IconProvider::setSearchPaths(IconProvider::searchPathsFor(QStringLiteral("no-such-pack")));
+  const QString sendPath = IconProvider::resolvedPath(IconId::Send);
+  QVERIFY(sendPath.endsWith(QStringLiteral("action.send.png")));
+  QVERIFY(!IconProvider::icon(IconId::Send).isNull());
 }
 
 void TstIconProvider::svgExistenceOrderWinsOverPng() {
