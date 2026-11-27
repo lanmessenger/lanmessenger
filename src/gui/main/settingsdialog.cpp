@@ -443,6 +443,17 @@ void lmcSettingsDialog::btnResetSounds_clicked(void) {
   lvSounds_currentRowChanged(ui.lvSounds->currentRow());
 }
 
+void lmcSettingsDialog::populateIconPacks(void) {
+  ui.cboIconPack->blockSignals(true);
+  ui.cboIconPack->clear();
+  for(const QString& name : IconProvider::availablePacks())
+    ui.cboIconPack->addItem(IconProvider::displayNameFor(name), name);
+  QString savedPack = pSettings->value(IDS_ICONPACK, IDS_ICONPACK_VAL).toString();
+  int packIndex = ui.cboIconPack->findData(savedPack);
+  ui.cboIconPack->setCurrentIndex(packIndex != -1 ? packIndex : 0);
+  ui.cboIconPack->blockSignals(false);
+}
+
 void lmcSettingsDialog::populateThemes(void) {
   //  Re-reads theme files (no restart needed).
   ui.cboTheme->blockSignals(true);
@@ -472,6 +483,7 @@ void lmcSettingsDialog::setUIText(void) {
   ui.chkAutoStart->setText(ui.chkAutoStart->text().arg(lmcStrings::appName()));
   ui.chkAutoShow->setText(ui.chkAutoShow->text().arg(lmcStrings::appName()));
   ui.lblFinePrint->setText(ui.lblFinePrint->text().arg(lmcStrings::appName()));
+  ui.lblIconPackHint->setText(ui.lblIconPackHint->text().arg(lmcStrings::appName()));
 
   if(!QSystemTrayIcon::isSystemTrayAvailable()) {
     ui.grpSysTray->setEnabled(false);
@@ -613,6 +625,7 @@ void lmcSettingsDialog::loadSettings(void) {
     pSettings->value(IDS_APPEARANCE_MODE, IDS_APPEARANCE_MODE_VAL).toString();
   int modeIndex = ui.cboMode->findData(appearanceMode);
   ui.cboMode->setCurrentIndex(modeIndex != -1 ? modeIndex : 0);
+  populateIconPacks();
 
   int userListView = pSettings->value(IDS_USERLISTVIEW, IDS_USERLISTVIEW_VAL).toInt();
   ui.cboUserListView->setCurrentIndex(userListView);
@@ -728,6 +741,7 @@ void lmcSettingsDialog::saveSettings(void) {
   pSettings->setValue(IDS_THEME, ui.cboTheme->currentData().toString(), IDS_THEME_VAL);
   pSettings->setValue(IDS_APPEARANCE_MODE, ui.cboMode->currentData().toString(),
                       IDS_APPEARANCE_MODE_VAL);
+  pSettings->setValue(IDS_ICONPACK, ui.cboIconPack->currentData().toString(), IDS_ICONPACK_VAL);
 
   pSettings->setValue(IDS_SENDKEYMOD, ui.rdbCmdEnter->isChecked(), IDS_SENDKEYMOD_VAL);
 

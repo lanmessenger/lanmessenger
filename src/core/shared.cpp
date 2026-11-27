@@ -11,6 +11,8 @@
 #include <QStringList>
 #include <QFile>
 #include <QStringConverter>
+#include <QApplication>
+#include <QPalette>
 
 int Helper::indexOf(const QString array[], int size, const QString& value) {
   for(int index = 0; index < size; index++) {
@@ -145,4 +147,9 @@ bool Helper::copyFile(const QString& source, const QString& destination) {
 
 void Helper::setUtf8Stream(QTextStream& stream) {
   stream.setEncoding(QStringConverter::Utf8);
+}
+
+bool Helper::systemIsDark(void) {
+  //  No app (headless tools/tests): light.
+  return qApp != nullptr && qApp->palette().window().color().lightness() < 128;
 }

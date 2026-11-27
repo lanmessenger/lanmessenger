@@ -2,14 +2,18 @@
 // Copyright (c) 2026 LAN Messenger.
 #include "core/iconprovider.h"
 
+#include <QDir>
 #include <QFile>
 #include <QHash>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QMutex>
 #include <QMutexLocker>
 #include <QPixmap>
 #include <QSize>
 
 #include "core/lmccategories.h"
+#include "core/shared.h"
 
 namespace {
 
@@ -144,6 +148,47 @@ bool iconCandidateIsLoadable(const QIcon& icon) {
 
 QStringList IconProvider::defaultSearchPaths() {
   return QStringList(QStringLiteral(":/icons/default"));
+}
+
+QStringList IconProvider::availablePacks() {
+  QStringList packs;
+  const QStringList dirs =
+    QDir(QStringLiteral(":/icons")).entryList(QDir::Dirs | QDir::NoDotAndDotDot, QDir::Name);
+  for(const QString& dir : dirs) {
+    if(!QFile::exists(QStringLiteral(":/icons/") + dir + QStringLiteral("/pack.json")))
+      continue;
+    packs.append(dir);
+  }
+  packs.removeAll(QStringLiteral("default"));
+  packs.sort(Qt::CaseInsensitive);
+  packs.prepend(QStringLiteral("default"));
+  return packs;
+}
+
+QString IconProvider::displayNameFor(const QString& pack) {
+  QFile f(QStringLiteral(":/icons/") + pack + QStringLiteral("/pack.json"));
+  if(f.open(QIODevice::ReadOnly)) {
+    const QString display =
+      QJsonDocument::fromJson(f.readAll()).object().value(QStringLiteral("displayName")).toString().trimmed();
+    if(!display.isEmpty())
+      return display;
+  }
+  QString label = pack;
+  label.replace(QLatin1Char('-'), QLatin1Char(' '));
+  label.replace(QLatin1Char('_'), QLatin1Char(' '));
+  if(!label.isEmpty())
+    label[0] = label[0].toUpper();
+  return label;
+}
+
+QStringList IconProvider::searchPathsFor(const QString& pack) {
+  if(pack.isEmpty() || pack == QStringLiteral("default"))
+    return defaultSearchPaths();
+  //  Icons follow the system palette, not Appearance Mode; the variant
+  //  suffix is optional and filtered by existence.
+  const QString mode = Helper::systemIsDark() ? QStringLiteral("dark") : QStringLiteral("light");
+  const QString base = QStringLiteral(":/icons/") + pack;
+  return QStringList{base + QLatin1Char('/') + mode, base, QStringLiteral(":/icons/default")};
 }
 
 void IconProvider::setSearchPaths(const QStringList& paths) {

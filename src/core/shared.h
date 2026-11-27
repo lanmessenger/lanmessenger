@@ -100,4 +100,5 @@ public:
   static bool stringToBool(const QString& value);
   static bool copyFile(const QString& source, const QString& destination);
   static void setUtf8Stream(QTextStream& stream);
+  static bool systemIsDark(void);
 };

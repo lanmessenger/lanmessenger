@@ -1865,6 +1865,43 @@
           </widget>
          </item>
          <item>
+          <widget class="QGroupBox" name="grpIcons">
+           <property name="title">
+            <string>Icons</string>
+           </property>
+           <layout class="QVBoxLayout" name="verticalLayout_37">
+            <item>
+             <layout class="QHBoxLayout" name="horizontalLayout_33">
+              <item>
+               <widget class="QLabel" name="lblIconPack">
+                <property name="text">
+                 <string>Icon pack:</string>
+                </property>
+               </widget>
+              </item>
+              <item>
+               <widget class="QComboBox" name="cboIconPack">
+                <property name="sizePolicy">
+                 <sizepolicy hsizetype="Expanding" vsizetype="Fixed">
+                  <horstretch>0</horstretch>
+                  <verstretch>0</verstretch>
+                 </sizepolicy>
+                </property>
+               </widget>
+              </item>
+             </layout>
+            </item>
+            <item>
+             <widget class="QLabel" name="lblIconPackHint">
+              <property name="text">
+               <string>* Takes effect after you restart %1.</string>
+              </property>
+             </widget>
+            </item>
+           </layout>
+          </widget>
+         </item>
+         <item>
           <widget class="QGroupBox" name="groupBox">
            <property name="title">
             <string>Contacts List</string>
@@ -2156,6 +2193,7 @@
    <tabstop>btnViewFiles</tabstop>
    <tabstop>cboTheme</tabstop>
    <tabstop>cboMode</tabstop>
+   <tabstop>cboIconPack</tabstop>
    <tabstop>cboUserListView</tabstop>
   <tabstop>chkUserListToolTip</tabstop>
   <tabstop>rdbEnter</tabstop>

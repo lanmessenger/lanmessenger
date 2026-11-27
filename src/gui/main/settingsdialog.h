@@ -63,6 +63,7 @@ private slots:
 
 private:
   void populateThemes(void);
+  void populateIconPacks(void);
   void setPageHeaderStyle(QLabel* pLabel);
   void setUIText(void);
   void loadSettings(void);

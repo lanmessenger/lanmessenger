@@ -3,6 +3,7 @@
         <file alias="application">resources/icons/lmc.ico</file>
     </qresource>
     <qresource prefix="/icons/default">
+        <file alias="pack.json">resources/icons/default/pack.json</file>
         <file alias="action.addcontact.png">resources/icons/default/action.addcontact.png</file>
         <file alias="action.broadcast.png">resources/icons/default/action.broadcast.png</file>
         <file alias="action.chat.png">resources/icons/default/action.chat.png</file>
@@ -48,6 +49,7 @@
         <file alias="window.online.ico">resources/icons/default/window.online.ico</file>
     </qresource>
     <qresource prefix="/icons/papirus">
+        <file alias="pack.json">resources/icons/papirus/pack.json</file>
         <file alias="action.smiley.svg">resources/icons/papirus/action.smiley.svg</file>
         <file alias="action.web.svg">resources/icons/papirus/action.web.svg</file>
         <file alias="settings.hotkey.svg">resources/icons/papirus/settings.hotkey.svg</file>
@@ -123,6 +125,7 @@
         <file alias="settings.transfer.svg">resources/icons/papirus/dark/settings.transfer.svg</file>
     </qresource>
     <qresource prefix="/icons/papirus-color">
+        <file alias="pack.json">resources/icons/papirus-color/pack.json</file>
         <file alias="action.addcontact.svg">resources/icons/papirus-color/action.addcontact.svg</file>
         <file alias="action.broadcast.svg">resources/icons/papirus-color/action.broadcast.svg</file>
         <file alias="action.chat.svg">resources/icons/papirus-color/action.chat.svg</file>

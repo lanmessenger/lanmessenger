@@ -7,10 +7,8 @@
 #include <QString>
 #include <QStringList>
 
-//  v1: builtin pack only (:/icons/default, no light/dark, no userDir).
 //  icon() returns the first loadable <id>.svg->.png->.ico; null is not cached.
-//  resolvedPath() is existence order, diagnostic only. setSearchPaths()
-//  replaces the list, keep builtin last.
+//  resolvedPath() is existence order, diagnostic only.
 enum class IconId {
   Close,
   Decline = Close,
@@ -66,6 +64,10 @@ public:
   static void resetSearchPaths();
   static void clearCache();
   static QStringList defaultSearchPaths();
+  //  Builtin pack ids from :/icons/*/pack.json (default first, rest sorted).
+  static QStringList availablePacks();
+  static QString displayNameFor(const QString& pack);
+  static QStringList searchPathsFor(const QString& pack);
 };
 
 inline size_t qHash(IconId id, size_t seed = 0) noexcept {

@@ -22,6 +22,7 @@
 #include <QUrl>
 
 #include "core/lmccategories.h"
+#include "core/shared.h"
 #include "gui/chat/chathelper.h"
 #include "legacy/historyparser.h"
 #include "storage/historystore.h"
@@ -76,7 +77,7 @@ ChatMessageView::ChatMessageView(QWidget* parent)
   connect(chatModel, &QAbstractItemModel::dataChanged, this,
           &ChatMessageView::plainTextChanged);
   connect(chatModel, &QAbstractItemModel::dataChanged, this, &ChatMessageView::onDataChanged);
-  systemDark = qApp->palette().window().color().lightness() < 128;
+  systemDark = Helper::systemIsDark();
 }
 
 void ChatMessageView::initChat(bool clearLog) {
@@ -979,7 +980,7 @@ void ChatMessageView::onPaletteChanged() {
   //  Live OS dark-theme switch without restart and without clearing the log.
   //  paletteChanged is gone under QT_DISABLE_DEPRECATED_BEFORE=0x060000 —
   //  catch QEvent::ApplicationPaletteChange instead of the signal.
-  bool dark = qApp->palette().window().color().lightness() < 128;
+  bool dark = Helper::systemIsDark();
   if(dark != systemDark) {
     systemDark = dark;
     bubbleDelegate->setMode(appearanceMode, systemDark);

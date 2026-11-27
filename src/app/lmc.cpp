@@ -15,6 +15,7 @@
 #include "core/lmccategories.h"
 #include "core/shared.h"
 #include "core/settings.h"
+#include "core/iconprovider.h"
 #include "core/stdlocation.h"
 #include "messaging/messaging.h"
 #include "legacy/legacymigration.h"
@@ -204,12 +205,15 @@ void lmcCore::loadSettings(void) {
   lang = pSettings->value(IDS_LANGUAGE, IDS_LANGUAGE_VAL).toString();
   Application::setLanguage(lang);
   Application::setLayoutDirection(tr("LAYOUT_DIRECTION") == RTL_LAYOUT ? Qt::RightToLeft : Qt::LeftToRight);
+  IconProvider::setSearchPaths(IconProvider::searchPathsFor(
+    pSettings->value(IDS_ICONPACK, IDS_ICONPACK_VAL).toString()));
   messageTop = pSettings->value(IDS_MESSAGETOP, IDS_MESSAGETOP_VAL).toBool();
   pubMessagePop = pSettings->value(IDS_PUBMESSAGEPOP, IDS_PUBMESSAGEPOP_VAL).toBool();
   refreshTime = pSettings->value(IDS_REFRESHTIME, IDS_REFRESHTIME_VAL).toInt() * 1000;
 }
 
 void lmcCore::settingsChanged(void) {
+  //  Icon pack applies on restart via loadSettings, not reapplied here.
   pMessaging->settingsChanged();
   if(!openHistory(*HistoryStore::instance()))
     qCWarning(lmcApp(), "HistoryStore: reopen after path change failed");

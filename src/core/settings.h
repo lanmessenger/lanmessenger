@@ -120,6 +120,8 @@
 #define IDS_THEME_VAL "ClassicSlate"
 #define IDS_APPEARANCE_MODE "Appearance/Mode"
 #define IDS_APPEARANCE_MODE_VAL "system"
+#define IDS_ICONPACK "Appearance/IconPack"
+#define IDS_ICONPACK_VAL "default"
 #define IDS_USERLISTVIEW "Appearance/UserListView"
 #define IDS_USERLISTVIEW_VAL ULV_Detailed
 #define IDS_STATUSTOOLTIP "Appearance/StatusToolTip"
