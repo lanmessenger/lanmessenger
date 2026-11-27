@@ -353,8 +353,10 @@ void MsgStream::init(QTcpSocket* socket) {
 }
 
 void MsgStream::stop(void) {
-  if(socket)
-    socket->abort();
+  //	Graceful FIN: the peer keeps bytes already delivered but not yet
+  //	read. abort() would RST them away and drop the tail of a burst.
+  if(socket && socket->isOpen())
+    socket->close();
 }
 
 bool MsgStream::isConnected(void) const {

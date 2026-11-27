@@ -121,8 +121,11 @@ void lmcTcpNetwork::sendMessage(QString* lpszReceiverId, QString* lpszData) {
     return;
   }
 
-  //	A dead stream would burn encrypt + write per resend, so skip it.
-  if(!msgStream->isConnected() && !msgStream->isConnecting()) {
+  //	Write only on a live stream: bytes written while still connecting
+  //	overtake the MSG handshake magic (the receiver keys the socket on
+  //	it), so they would kill the handshake instead of being delivered.
+  //	Such messages stay in pending and leave on the retry timeout.
+  if(!msgStream->isConnected()) {
     qCDebug(lmcNetTcp(), "%s", qPrintable("Socket not connected. Message sending skipped for user " + *lpszReceiverId));
     return;
   }
