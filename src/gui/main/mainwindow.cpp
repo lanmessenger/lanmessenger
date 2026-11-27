@@ -707,7 +707,8 @@ void lmcMainWindow::createMainMenu(void) {
   pMainMenu = new QMenuBar(this);
   pFileMenu = pMainMenu->addMenu("&Messenger");
   chatRoomAction = ActionHelper::createAction(pFileMenu, "&New Chat Room", this,
-                                              &lmcMainWindow::chatRoomAction_triggered, QIcon(),
+                                              &lmcMainWindow::chatRoomAction_triggered,
+                                              IconProvider::icon(IconId::NewChatRoom),
                                               QKeySequence::New);
   publicChatAction = ActionHelper::createAction(pFileMenu, "&Public Chat", this,
                                                 &lmcMainWindow::publicChatAction_triggered,
