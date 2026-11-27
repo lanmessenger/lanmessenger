@@ -8,7 +8,7 @@
 | Close | main window menu/toolbar; Decline is an alias (transfers) | ![default](./default/action.close.png) | ![color](./papirus-color/action.close.svg) | ![light](./papirus/light/action.close.svg) | ![dark](./papirus/dark/action.close.svg) |
 | Stop | transfer window stop | ![default](./default/action.stop.png) | ![color](./papirus-color/action.stop.svg) | ![light](./papirus/light/action.stop.svg) | ![dark](./papirus/dark/action.stop.svg) |
 | Folder | transfer window open folder | ![default](./default/action.folder.png) | ![color](./papirus-color/action.folder.svg) | ![light](./papirus/light/action.folder.svg) | ![dark](./papirus/dark/action.folder.svg) |
-| File | main window toolbar, chat attachment | ![default](./default/action.file.png) | ![color](./papirus-color/action.file.svg) | ![light](./papirus/light/action.file.svg) | ![dark](./papirus/dark/action.file.svg) |
+| SendFile | main window toolbar, chat attachment | ![default](./default/action.file.png) | ![color](./papirus-color/action.file.svg) | ![light](./papirus/light/action.file.svg) | ![dark](./papirus/dark/action.file.svg) |
 | SendFolder | chat send folder | ![default](./default/action.sendfolder.png) | ![color](./papirus-color/action.sendfolder.svg) | ![light](./papirus/light/action.sendfolder.svg) | ![dark](./papirus/dark/action.sendfolder.svg) |
 | Font | chat/chatroom font | ![default](./default/action.font.png) | ![color](./papirus-color/action.font.svg) | ![light](./papirus/light/action.font.svg) | ![dark](./papirus/dark/action.font.svg) |
 | FontColor | chat/chatroom color | ![default](./default/action.fontcolor.png) | ![color](./papirus-color/action.fontcolor.svg) | ![light](./papirus/light/action.fontcolor.svg) | ![dark](./papirus/dark/action.fontcolor.svg) |
@@ -19,9 +19,9 @@
 | Web | main window menu | ![default](./default/action.web.png) | ![color](./papirus-color/action.web.svg) | ![common](./papirus/action.web.svg) | ![common](./papirus/action.web.svg) |
 | Messenger | main window menu | ![default](./default/action.messenger.png) | — | — | — |
 | Tools | main window menu/toolbar | ![default](./default/action.tools.png) | ![color](./papirus-color/action.tools.svg) | ![light](./papirus/light/action.tools.svg) | ![dark](./papirus/dark/action.tools.svg) |
-| Chat | main window toolbar | ![default](./default/action.chat.png) | ![color](./papirus-color/action.chat.svg) | ![light](./papirus/light/action.chat.svg) | ![dark](./papirus/dark/action.chat.svg) |
-| ChatRoom | main window menu/toolbar | ![default](./default/action.chatroom.png) | ![color](./papirus-color/action.chatroom.svg) | ![light](./papirus/light/action.chatroom.svg) | ![dark](./papirus/dark/action.chatroom.svg) |
-| NewChatRoom | main window toolbar | ![default](./default/action.newchatroom.png) | ![color](./papirus-color/action.newchatroom.svg) | ![light](./papirus/light/action.newchatroom.svg) | ![dark](./papirus/dark/action.newchatroom.svg) |
+| OpenChat | main window toolbar | ![default](./default/action.chat.png) | ![color](./papirus-color/action.chat.svg) | ![light](./papirus/light/action.chat.svg) | ![dark](./papirus/dark/action.chat.svg) |
+| OpenPublicChat | main window menu/toolbar | ![default](./default/action.chatroom.png) | ![color](./papirus-color/action.chatroom.svg) | ![light](./papirus/light/action.chatroom.svg) | ![dark](./papirus/dark/action.chatroom.svg) |
+| NewPrivateChat | main window toolbar | ![default](./default/action.newchatroom.png) | ![color](./papirus-color/action.newchatroom.svg) | ![light](./papirus/light/action.newchatroom.svg) | ![dark](./papirus/dark/action.newchatroom.svg) |
 | Broadcast | main window new broadcast | ![default](./default/action.broadcast.png) | ![color](./papirus-color/action.broadcast.svg) | ![light](./papirus/light/action.broadcast.svg) | ![dark](./papirus/dark/action.broadcast.svg) |
 | AddContact | chatroom add contact | ![default](./default/action.addcontact.png) | ![color](./papirus-color/action.addcontact.svg) | ![light](./papirus/light/action.addcontact.svg) | ![dark](./papirus/dark/action.addcontact.svg) |
 | SettingsGeneral | settings category 0 | ![default](./default/settings.general.png) | ![color](./papirus-color/settings.general.svg) | ![light](./papirus/light/settings.general.svg) | ![dark](./papirus/dark/settings.general.svg) |

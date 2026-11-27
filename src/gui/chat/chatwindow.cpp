@@ -660,7 +660,7 @@ void lmcChatWindow::createToolBar(void) {
   pToolBar->addSeparator();
 
   pFileAction = ActionHelper::createAction(pToolBar, "Send A &File...", this, &lmcChatWindow::btnFile_clicked,
-                                           IconProvider::icon(IconId::File), QKeySequence::Open);
+                                           IconProvider::icon(IconId::SendFile), QKeySequence::Open);
   bool fileCap = ((peerCaps.value(peerId) & UC_File) == UC_File);
   pFileAction->setEnabled(fileCap);
   pFolderAction = ActionHelper::createAction(pToolBar, "Send A Fol&der...", this, &lmcChatWindow::btnFolder_clicked,

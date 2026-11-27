@@ -42,7 +42,7 @@ QString idToString(IconId id) {
     return QStringLiteral("action.messenger");
   case IconId::Tools:
     return QStringLiteral("action.tools");
-  case IconId::File:
+  case IconId::SendFile:
     return QStringLiteral("action.file");
   case IconId::Transfer:
     return QStringLiteral("action.transfer");
@@ -60,9 +60,9 @@ QString idToString(IconId id) {
     return QStringLiteral("action.folder");
   case IconId::Broadcast:
     return QStringLiteral("action.broadcast");
-  case IconId::ChatRoom:
+  case IconId::OpenPublicChat:
     return QStringLiteral("action.chatroom");
-  case IconId::NewChatRoom:
+  case IconId::NewPrivateChat:
     return QStringLiteral("action.newchatroom");
   case IconId::AddContact:
     return QStringLiteral("action.addcontact");
@@ -88,7 +88,7 @@ QString idToString(IconId id) {
     return QStringLiteral("action.refresh");
   case IconId::Web:
     return QStringLiteral("action.web");
-  case IconId::Chat:
+  case IconId::OpenChat:
     return QStringLiteral("action.chat");
   case IconId::Play:
     return QStringLiteral("action.play");

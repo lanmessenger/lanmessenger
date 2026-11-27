@@ -708,11 +708,11 @@ void lmcMainWindow::createMainMenu(void) {
   pFileMenu = pMainMenu->addMenu("&Messenger");
   chatRoomAction = ActionHelper::createAction(pFileMenu, "&New Chat Room", this,
                                               &lmcMainWindow::chatRoomAction_triggered,
-                                              IconProvider::icon(IconId::NewChatRoom),
+                                              IconProvider::icon(IconId::NewPrivateChat),
                                               QKeySequence::New);
   publicChatAction = ActionHelper::createAction(pFileMenu, "&Public Chat", this,
                                                 &lmcMainWindow::publicChatAction_triggered,
-                                                IconProvider::icon(IconId::ChatRoom));
+                                                IconProvider::icon(IconId::OpenPublicChat));
   pFileMenu->addSeparator();
   refreshAction = ActionHelper::createAction(pFileMenu, "&Refresh contacts list", this,
                                              &lmcMainWindow::refreshAction_triggered,
@@ -862,11 +862,11 @@ void lmcMainWindow::createToolBar(void) {
   pToolBar->setToolButtonStyle(Qt::ToolButtonIconOnly);
   toolChatAction = ActionHelper::createAction(pToolBar, "&Conversation", this,
                                               &lmcMainWindow::userConversationAction_triggered,
-                                              IconProvider::icon(IconId::Chat));
+                                              IconProvider::icon(IconId::OpenChat));
   toolChatAction->setEnabled(false);
   toolFileAction = ActionHelper::createAction(pToolBar, "Send &File", this,
                                               &lmcMainWindow::userFileAction_triggered,
-                                              IconProvider::icon(IconId::File));
+                                              IconProvider::icon(IconId::SendFile));
   toolFileAction->setEnabled(false);
   QWidget* pSpacer1 = new QWidget(pToolBar);
   pSpacer1->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
@@ -879,10 +879,10 @@ void lmcMainWindow::createToolBar(void) {
   pToolBar->addWidget(pSpacer2);
   toolChatRoomAction = ActionHelper::createAction(pToolBar, "&New Chat Room", this,
                                                   &lmcMainWindow::chatRoomAction_triggered,
-                                                  IconProvider::icon(IconId::NewChatRoom));
+                                                  IconProvider::icon(IconId::NewPrivateChat));
   toolPublicChatAction = ActionHelper::createAction(pToolBar, "&Public Chat", this,
                                                     &lmcMainWindow::publicChatAction_triggered,
-                                                    IconProvider::icon(IconId::ChatRoom));
+                                                    IconProvider::icon(IconId::OpenPublicChat));
 
   //	QToolBar buttons do not take Tab focus by default, so enable it explicitly.
   QToolButton* btnChat = qobject_cast<QToolButton*>(pToolBar->widgetForAction(toolChatAction));
