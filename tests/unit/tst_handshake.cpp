@@ -144,7 +144,9 @@ void TstHandshake::generatedIdsFitInCap() {
       QVERIFY2(wire.size() <= lmcHandshake::MaxHandshakeLen, qPrintable(base));
       auto parsed = lmcHandshake::parseHandshake(wire);
       QCOMPARE(parsed.type, HandshakeType::File);
-      QCOMPARE(parsed.userId, userId);
+      //	Wire is local8Bit: exact match only under UTF-8 locale (see nonAsciiRoundTrip).
+      QString expected = QString::fromLocal8Bit(userId.toLocal8Bit());
+      QCOMPARE(parsed.userId, expected);
     }
   }
   QString localId = lmcHandshake::makeUserId(Helper::getUuid(), Helper::getLogonName());
