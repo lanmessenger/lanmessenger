@@ -53,8 +53,8 @@ QString idToString(IconId id) {
     return QStringLiteral("action.info");
   case IconId::Question:
     return QStringLiteral("action.question");
-  case IconId::Messenger:
-    return QStringLiteral("action.messenger");
+  case IconId::ShowMainWindow:
+    return QStringLiteral("action.showmainwindow");
   case IconId::Tools:
     return QStringLiteral("action.tools");
   case IconId::SendFile:

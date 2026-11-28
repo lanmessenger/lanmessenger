@@ -15,7 +15,7 @@
         <file alias="action.fontcolor.png">resources/icons/default/action.fontcolor.png</file>
         <file alias="action.history.png">resources/icons/default/action.history.png</file>
         <file alias="action.info.png">resources/icons/default/action.info.png</file>
-        <file alias="action.messenger.png">resources/icons/default/action.messenger.png</file>
+        <file alias="action.showmainwindow.png">resources/icons/default/action.showmainwindow.png</file>
         <file alias="action.newchatroom.png">resources/icons/default/action.newchatroom.png</file>
         <file alias="action.play.png">resources/icons/default/action.play.png</file>
         <file alias="action.question.png">resources/icons/default/action.question.png</file>
@@ -194,7 +194,7 @@
         <file alias="action.fontcolor.svg">resources/icons/fluent/light/action.fontcolor.svg</file>
         <file alias="action.history.svg">resources/icons/fluent/light/action.history.svg</file>
         <file alias="action.info.svg">resources/icons/fluent/light/action.info.svg</file>
-        <file alias="action.messenger.svg">resources/icons/fluent/light/action.messenger.svg</file>
+        <file alias="action.showmainwindow.svg">resources/icons/fluent/light/action.showmainwindow.svg</file>
         <file alias="action.newchatroom.svg">resources/icons/fluent/light/action.newchatroom.svg</file>
         <file alias="action.play.svg">resources/icons/fluent/light/action.play.svg</file>
         <file alias="action.question.svg">resources/icons/fluent/light/action.question.svg</file>
@@ -229,7 +229,7 @@
         <file alias="action.fontcolor.svg">resources/icons/fluent/dark/action.fontcolor.svg</file>
         <file alias="action.history.svg">resources/icons/fluent/dark/action.history.svg</file>
         <file alias="action.info.svg">resources/icons/fluent/dark/action.info.svg</file>
-        <file alias="action.messenger.svg">resources/icons/fluent/dark/action.messenger.svg</file>
+        <file alias="action.showmainwindow.svg">resources/icons/fluent/dark/action.showmainwindow.svg</file>
         <file alias="action.newchatroom.svg">resources/icons/fluent/dark/action.newchatroom.svg</file>
         <file alias="action.play.svg">resources/icons/fluent/dark/action.play.svg</file>
         <file alias="action.question.svg">resources/icons/fluent/dark/action.question.svg</file>

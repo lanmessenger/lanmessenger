@@ -18,7 +18,7 @@ enum class IconId {
   History,
   Info,
   Question,
-  Messenger,
+  ShowMainWindow,
   Tools,
   SendFile,
   Transfer,

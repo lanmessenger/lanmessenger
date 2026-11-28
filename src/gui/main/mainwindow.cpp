@@ -755,7 +755,7 @@ void lmcMainWindow::createTrayMenu(void) {
   QString text = "&Show %1";
   trayShowAction = ActionHelper::createAction(pTrayMenu, text.arg(lmcStrings::appName()), this,
                                               &lmcMainWindow::trayShowAction_triggered,
-                                              IconProvider::icon(IconId::Messenger));
+                                              IconProvider::icon(IconId::ShowMainWindow));
   pTrayMenu->addSeparator();
   trayStatusAction = pTrayMenu->addMenu(pStatusMenu);
   trayStatusAction->setText("&Change Status");
