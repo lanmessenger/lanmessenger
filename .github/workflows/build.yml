@@ -225,7 +225,6 @@ jobs:
         with:
           version: '6.8.3'
           arch: win64_msvc2022_64
-          modules: 'qtsvg'
           cache: true
 
       - name: Install OpenSSL
@@ -441,7 +440,7 @@ jobs:
         with:
           version: '6.8.3'
           arch: clang_64
-          modules: 'qtmultimedia qtshadertools qtimageformats qtsvg'
+          modules: 'qtmultimedia qtshadertools qtimageformats'
           cache: true
 
       - name: Install OpenSSL
