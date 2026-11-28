@@ -85,6 +85,7 @@
         <file alias="action.save.svg">resources/icons/papirus/light/action.save.svg</file>
         <file alias="action.send.svg">resources/icons/papirus/light/action.send.svg</file>
         <file alias="action.sendfolder.svg">resources/icons/papirus/light/action.sendfolder.svg</file>
+        <file alias="action.showmainwindow.svg">resources/icons/papirus/light/action.showmainwindow.svg</file>
         <file alias="action.stop.svg">resources/icons/papirus/light/action.stop.svg</file>
         <file alias="action.tools.svg">resources/icons/papirus/light/action.tools.svg</file>
         <file alias="action.transfer.svg">resources/icons/papirus/light/action.transfer.svg</file>
@@ -114,6 +115,7 @@
         <file alias="action.save.svg">resources/icons/papirus/dark/action.save.svg</file>
         <file alias="action.send.svg">resources/icons/papirus/dark/action.send.svg</file>
         <file alias="action.sendfolder.svg">resources/icons/papirus/dark/action.sendfolder.svg</file>
+        <file alias="action.showmainwindow.svg">resources/icons/papirus/dark/action.showmainwindow.svg</file>
         <file alias="action.stop.svg">resources/icons/papirus/dark/action.stop.svg</file>
         <file alias="action.tools.svg">resources/icons/papirus/dark/action.tools.svg</file>
         <file alias="action.transfer.svg">resources/icons/papirus/dark/action.transfer.svg</file>
@@ -144,6 +146,7 @@
         <file alias="action.save.svg">resources/icons/papirus-color/action.save.svg</file>
         <file alias="action.send.svg">resources/icons/papirus-color/action.send.svg</file>
         <file alias="action.sendfolder.svg">resources/icons/papirus-color/action.sendfolder.svg</file>
+        <file alias="action.showmainwindow.svg">resources/icons/papirus-color/action.showmainwindow.svg</file>
         <file alias="action.smiley.svg">resources/icons/papirus-color/action.smiley.svg</file>
         <file alias="action.stop.svg">resources/icons/papirus-color/action.stop.svg</file>
         <file alias="action.tools.svg">resources/icons/papirus-color/action.tools.svg</file>
