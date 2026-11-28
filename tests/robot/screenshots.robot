@@ -73,22 +73,10 @@ ${LINE_2}         One last test. Disconnect the internet.
 ${LINE_3}         Done. Still chatting.
 ${LINE_4}         File transfer works too.
 ${LINE_5}         Perfect. Ship it!
-# Deterministic placement fitting the 1024x768 worst leg (Windows runner
-# 1024x768 + native frame ~+31px height + ~40px taskbar; bare Xvfb on Linux
-# has no frame/taskbar so it fits with margin):
-# set_geometry + raise + activateWindow via Place Window. v3 spreads
-# the windows diagonally — Main upper-left, Chat right — with
-# desktop visible on every side and a gap between them (no overlap).
-# Main frame bottom: 48+580+31=659; Chat frame right 496+480=976,
-# bottom 150+500+31=681 — clear of the 1024x728 work area.
-${MAIN_X}         48
-${MAIN_Y}         48
-${MAIN_W}         340
-${MAIN_H}         580
-${CHAT_X}         496
-${CHAT_Y}         150
-${CHAT_W}         480
-${CHAT_H}         500
+# Window placement (v3) lives in common.resource — shared with the
+# iconpacks suite, edit there only. Main frame bottom: 48+580+31=659;
+# Chat frame right 496+480=976, bottom 150+500+31=681 — clear of the
+# 1024x728 work area.
 
 
 *** Keywords ***

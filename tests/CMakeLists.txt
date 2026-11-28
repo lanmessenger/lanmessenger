@@ -59,6 +59,10 @@ set_tests_properties(apprunner PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen
 lmc_add_unit_test(autostart unit/tst_autostart.cpp)
 set_tests_properties(autostart PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 
+# /config= import whitelist (Appearance/IconPack for the iconpacks E2E).
+lmc_add_unit_test(settings unit/tst_settings.cpp)
+set_tests_properties(settings PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+
 # StdLocation sound resolver: normalize + first-existing resolve, offscreen.
 lmc_add_unit_test(stdlocation unit/tst_stdlocation.cpp)
 set_tests_properties(stdlocation PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")

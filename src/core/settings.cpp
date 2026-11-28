@@ -207,6 +207,9 @@ bool lmcSettings::loadFromConfig(const QString& configFile) {
   value = extSettings.value(IDS_STATUSTOOLTIP);
   if(value.isValid())
     setValue(IDS_STATUSTOOLTIP, value);
+  value = extSettings.value(IDS_ICONPACK);
+  if(value.isValid())
+    setValue(IDS_ICONPACK, value);
 
   value = extSettings.value(IDS_SENDKEYMOD);
   if(value.isValid())

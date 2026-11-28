@@ -35,6 +35,20 @@ ${SELF_PEER}      E2E Tester
 # give the display a moment before the hidden assert. Stability, keep in
 # gate mode.
 ${HIDE_SETTLE}    1s
+# Deterministic window placement for the screenshots suites (v3 layout,
+# fits the 1024x768 worst leg: Windows runner 1024x768 + native frame
+# ~+31px height + ~40px taskbar; bare Xvfb on Linux has no frame so it
+# fits with margin): Main upper-left, Chat right, desktop visible on
+# every side with a gap between them, no overlap. Single definition —
+# screenshots.robot and iconpacks.robot share it, edit here only.
+${MAIN_X}         48
+${MAIN_Y}         48
+${MAIN_W}         340
+${MAIN_H}         580
+${CHAT_X}         496
+${CHAT_Y}         150
+${CHAT_W}         480
+${CHAT_H}         500
 
 
 *** Keywords ***
@@ -47,7 +61,8 @@ Launch LMC
     ...    Assumes Display/SslFixture/UserScope and LD_LIBRARY_PATH arrive
     ...    through the environment (robot never exports them itself).
     ...    ${config_file}: optional ini from Seed App Config, passed as
-    ...    /config= (the app imports User/Name from it too). Without it the
+    ...    /config= (the app imports User/Name and Appearance/IconPack from
+    ...    it too). Without it the
     ...    name comes from the OS-default store — on Windows that is the
     ...    %APPDATA% seed, NOT the scratch %{HOME} — so mock-stand suites
     ...    that need a chosen name must pass it.
@@ -189,11 +204,15 @@ Seed App Config
     ...    under the given name. A newer Version resets the config and
     ...    blocks startup with a modal warning. Same recipe as the CI Seed
     ...    step; never pass /noconfig here, it deletes this file. Needed
-    ...    by suites that launch the app themselves (mock-peer stands);
+    ...    by suites that launch the app themselves (mock-stand suites);
     ...    the plain loopback suites rely on the pre-seeded HOME instead.
+    ...    ${pack}: optional icon pack name (see IconProvider
+    ...    availablePacks); written as Appearance/IconPack and applied by
+    ...    the app after restart — the iconpacks suite relaunches per pack.
     ...    Returns the ini path: pass it to Launch LMC so the app imports
-    ...    it via /config= (name included) instead of the OS-default store.
-    [Arguments]    ${name}
+    ...    it via /config= (name and pack included) instead of the
+    ...    OS-default store.
+    [Arguments]    ${name}    ${pack}=${NONE}
     ${path}=    Set Variable    %{HOME}/.config/lmc/lmc.ini
     Create Directory    %{HOME}/.config/lmc
     ${ini}=    Catenate    SEPARATOR=\n
@@ -205,6 +224,13 @@ Seed App Config
     ...    ${EMPTY}
     ...    [User]
     ...    Name=${name}
+    IF    $pack is not None
+        ${ini}=    Catenate    SEPARATOR=\n
+        ...    ${ini}
+        ...    ${EMPTY}
+        ...    [Appearance]
+        ...    IconPack=${pack}
+    END
     Create File    ${path}    ${ini}\n
     RETURN    ${path}
 
