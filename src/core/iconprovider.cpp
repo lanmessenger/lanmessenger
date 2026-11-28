@@ -12,6 +12,7 @@
 #include <QPixmap>
 #include <QSize>
 
+#include "core/disablediconengine.h"
 #include "core/lmccategories.h"
 #include "core/shared.h"
 
@@ -30,6 +31,16 @@ QHash<IconId, QIcon>& iconCache() {
 QStringList& searchPathsStorage() {
   static QStringList paths = IconProvider::defaultSearchPaths();
   return paths;
+}
+
+QString& activePackStorage() {
+  static QString pack = QStringLiteral("default");
+  return pack;
+}
+
+quint64& cacheGenerationStorage() {
+  static quint64 generation = 0;
+  return generation;
 }
 
 QString idToString(IconId id) {
@@ -137,6 +148,24 @@ QStringList candidatePathsFor(const QString& name, const QStringList& bases) {
   return out;
 }
 
+DisabledParams disabledParamsForPack(const QString& pack) {
+  static QHash<QString, DisabledParams> cache;
+  static QMutex mutex;
+  QMutexLocker locker(&mutex);
+  auto it = cache.constFind(pack);
+  if(it != cache.constEnd())
+    return it.value();
+
+  DisabledParams params;
+  QFile f(QStringLiteral(":/icons/") + pack + QStringLiteral("/pack.json"));
+  if(f.open(QIODevice::ReadOnly))
+    params = IconProvider::parseDisabledParams(
+      QJsonDocument::fromJson(f.readAll()).object().value(QStringLiteral("disabled")).toObject());
+
+  cache.insert(pack, params);
+  return params;
+}
+
 bool iconCandidateIsLoadable(const QIcon& icon) {
   if(icon.isNull())
     return false;
@@ -145,6 +174,16 @@ bool iconCandidateIsLoadable(const QIcon& icon) {
 }
 
 } // namespace
+
+DisabledParams IconProvider::parseDisabledParams(const QJsonObject& disabled) {
+  DisabledParams params;
+  if(disabled.contains(QStringLiteral("opacity")))
+    params.opacity = qBound(0.05, disabled.value(QStringLiteral("opacity")).toDouble(params.opacity), 1.0);
+  if(disabled.contains(QStringLiteral("desaturation")))
+    params.desaturation =
+      qBound(0.0, disabled.value(QStringLiteral("desaturation")).toDouble(params.desaturation), 1.0);
+  return params;
+}
 
 QStringList IconProvider::defaultSearchPaths() {
   return QStringList(QStringLiteral(":/icons/default"));
@@ -195,17 +234,29 @@ void IconProvider::setSearchPaths(const QStringList& paths) {
   QMutexLocker locker(&cacheMutex());
   searchPathsStorage() = paths;
   iconCache().clear();
+  ++cacheGenerationStorage();
+}
+
+void IconProvider::setPack(const QString& pack) {
+  QMutexLocker locker(&cacheMutex());
+  searchPathsStorage() = searchPathsFor(pack);
+  activePackStorage() = pack;
+  iconCache().clear();
+  ++cacheGenerationStorage();
 }
 
 void IconProvider::resetSearchPaths() {
   QMutexLocker locker(&cacheMutex());
   searchPathsStorage() = defaultSearchPaths();
+  activePackStorage() = QStringLiteral("default");
   iconCache().clear();
+  ++cacheGenerationStorage();
 }
 
 void IconProvider::clearCache() {
   QMutexLocker locker(&cacheMutex());
   iconCache().clear();
+  ++cacheGenerationStorage();
 }
 
 QString IconProvider::resolvedPath(IconId id) {
@@ -236,7 +287,13 @@ QIcon IconProvider::icon(IconId id) {
 
   QMutexLocker locker(&cacheMutex());
   const QStringList paths = searchPathsStorage();
+  const QString pack = activePackStorage();
+  const quint64 generation = cacheGenerationStorage();
   locker.unlock();
+
+  //  Disabled dims uniformly by the active pack, wherever the file came from.
+  //  File IO stays outside cacheMutex(); params have their own cache.
+  const DisabledParams params = disabledParamsForPack(pack);
 
   //  First loadable wins.
   const QString name = earlyName;
@@ -244,9 +301,12 @@ QIcon IconProvider::icon(IconId id) {
   for(const QString& candidate : candidates) {
     const QIcon loaded(candidate);
     if(iconCandidateIsLoadable(loaded)) {
+      const QIcon wrapped(new DimIconEngine(loaded, params));
       QMutexLocker cacheLocker(&cacheMutex());
-      iconCache().insert(id, loaded);
-      return loaded;
+      //  Paths may have changed mid-load; don't poison a fresh cache.
+      if(generation == cacheGenerationStorage())
+        iconCache().insert(id, wrapped);
+      return wrapped;
     }
   }
 

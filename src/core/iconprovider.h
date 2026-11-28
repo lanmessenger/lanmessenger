@@ -4,10 +4,12 @@
 
 #include <QHash>
 #include <QIcon>
+#include <QJsonObject>
 #include <QString>
 #include <QStringList>
 
-//  icon() returns the first loadable <id>.svg->.png->.ico; null is not cached.
+//  icon() returns the first loadable <id>.svg->.png->.ico with a unified
+//  Disabled fade (overrides in pack.json); null is not cached.
 //  resolvedPath() is existence order, diagnostic only.
 enum class IconId {
   Close,
@@ -56,18 +58,29 @@ enum class IconId {
   WindowOffline
 };
 
+struct DisabledParams {
+  double opacity = 0.5;
+  double desaturation = 0.4;
+};
+
 class IconProvider {
 public:
   static QIcon icon(IconId id);
   static QString resolvedPath(IconId id);
   static void setSearchPaths(const QStringList& paths);
+  //  Custom paths only: leaves the active pack unchanged, prefer setPack()
+  //  for builtin packs. Tests stay isolated via resetSearchPaths() in init.
   static void resetSearchPaths();
+  //  Applies a builtin pack: search paths plus the pack whose pack.json
+  //  tunes Disabled. All icons dim by the active pack, uniformly.
+  static void setPack(const QString& pack);
   static void clearCache();
   static QStringList defaultSearchPaths();
   //  Builtin pack ids from :/icons/*/pack.json (default first, rest sorted).
   static QStringList availablePacks();
   static QString displayNameFor(const QString& pack);
   static QStringList searchPathsFor(const QString& pack);
+  static DisabledParams parseDisabledParams(const QJsonObject& disabled);
 };
 
 inline size_t qHash(IconId id, size_t seed = 0) noexcept {

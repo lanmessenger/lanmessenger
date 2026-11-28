@@ -205,8 +205,7 @@ void lmcCore::loadSettings(void) {
   lang = pSettings->value(IDS_LANGUAGE, IDS_LANGUAGE_VAL).toString();
   Application::setLanguage(lang);
   Application::setLayoutDirection(tr("LAYOUT_DIRECTION") == RTL_LAYOUT ? Qt::RightToLeft : Qt::LeftToRight);
-  IconProvider::setSearchPaths(IconProvider::searchPathsFor(
-    pSettings->value(IDS_ICONPACK, IDS_ICONPACK_VAL).toString()));
+  IconProvider::setPack(pSettings->value(IDS_ICONPACK, IDS_ICONPACK_VAL).toString());
   messageTop = pSettings->value(IDS_MESSAGETOP, IDS_MESSAGETOP_VAL).toBool();
   pubMessagePop = pSettings->value(IDS_PUBMESSAGEPOP, IDS_PUBMESSAGEPOP_VAL).toBool();
   refreshTime = pSettings->value(IDS_REFRESHTIME, IDS_REFRESHTIME_VAL).toInt() * 1000;
