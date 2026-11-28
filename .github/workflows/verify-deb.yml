@@ -84,6 +84,10 @@ jobs:
             || { echo 'deb missing Depends: libqt6sql6-sqlite' >&2; exit 1; }
           dpkg -L libqt6sql6-sqlite | grep -E 'libqsqlite\.so$' \
             || { echo 'system QSQLite driver file missing' >&2; exit 1; }
+          dpkg-deb -f dist/lmc_*.deb Depends | tr ',' '\n' | grep -E 'libqt6svg6' \
+            || { echo 'deb missing Depends: libqt6svg6' >&2; exit 1; }
+          dpkg-query -S libqsvg.so | grep -E 'libqt6svg6' \
+            || { echo 'system qsvg plugin file missing (libqt6svg6)' >&2; exit 1; }
 
       - name: Validate AppStream metadata
         run: |

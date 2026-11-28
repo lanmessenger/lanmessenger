@@ -61,7 +61,7 @@ jobs:
           if [ ! -f "${rpm[0]}" ]; then echo 'rpm not found in dist/' >&2; exit 1; fi
           echo '--- Requires ---'
           rpm -qpR "./${rpm[0]}"
-          for dep in qt6-qtbase qt6-qtbase-gui qt6-qtmultimedia openssl-libs; do
+          for dep in qt6-qtbase qt6-qtbase-gui qt6-qtmultimedia qt6-qtsvg openssl-libs; do
             rpm -qpR "./${rpm[0]}" | grep -E "^${dep}([ >=]|$)" \
               || { echo "missing Requires: ${dep}" >&2; exit 1; }
           done
@@ -110,6 +110,8 @@ jobs:
           # NOTE: no `-q`: grep -q exits early, producer gets SIGPIPE under pipefail.
           rpm -ql qt6-qtbase | grep -E 'libqsqlite\.so$' \
             || { echo 'system QSQLite driver file missing (qt6-qtbase)' >&2; exit 1; }
+          rpm -ql qt6-qtsvg | grep -E 'libqsvg\.so$' \
+            || { echo 'system qsvg plugin file missing (qt6-qtsvg)' >&2; exit 1; }
 
       - name: Validate AppStream metadata
         run: |

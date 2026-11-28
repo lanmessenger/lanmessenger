@@ -140,6 +140,23 @@ runtime packages (`qt6-multimedia-dev`, `libqt6multimedia6`). If no audio
 output device is available, the sound options will be grayed out in the
 Preferences dialog.
 
+## SVG icon support
+
+The icon packs (`papirus`, `papirus-color`, `fluent`) ship SVG artwork, rendered
+through the QtSvg image plugin (`qsvg`) — not through a linked Qt module
+(`src/CMakeLists.txt` links no `Qt6::Svg`), so the deploy/packaging tools
+do not pick it up on their own. Without the plugin the icons silently
+fall back to the bundled PNGs (`default` is PNG-only and needs no plugin).
+
+- Linux: build with `qt6-svg-dev` (`libqt6svg6-dev` on 22.04), ship the runtime `libqt6svg6`
+  (see `setup/linux/nfpm.yaml`; the 24.04 `t64` rename is covered by the
+  `libqt6svg6t64 | libqt6svg6` alternative).
+- Windows: install the `qtsvg` Qt module and run
+  `windeployqt --release --svg` (see [Building on Windows](build-windows.md)).
+- macOS: install the `qtsvg` Qt module; `stage-mac-app` copies the plugin
+  and `QtSvg.framework` by hand (`macdeployqt` skips them without a
+  linked `QtSvg`), then asserts the plugin is in the bundle.
+
 ## System tray support
 
 On desktops that do not have a system tray, the system tray options will

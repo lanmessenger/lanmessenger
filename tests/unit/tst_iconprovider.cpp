@@ -230,13 +230,15 @@ void TstIconProvider::disabledCoversOnAndFallbackPacks() {
   const qint64 fallbackDisabled = alphaSum(fallback.pixmap(QSize(16, 16), QIcon::Disabled));
   QVERIFY(fallbackDisabled > 0 && fallbackDisabled < fallbackNormal);
 
-  //  HiDPI path keeps devicePixelRatio and dims (4x pixels, ~half alpha each).
+  const QPixmap hiDpiNormal = fluent.pixmap(QSize(16, 16), 2.0, QIcon::Normal, QIcon::Off);
+  QVERIFY(!hiDpiNormal.isNull());
+  QCOMPARE(hiDpiNormal.size(), QSize(32, 32));
+  QVERIFY(qFuzzyCompare(hiDpiNormal.devicePixelRatio(), 2.0));
   const QPixmap hiDpi = fluent.pixmap(QSize(16, 16), 2.0, QIcon::Disabled, QIcon::Off);
   QVERIFY(!hiDpi.isNull());
-  QCOMPARE(hiDpi.size(), QSize(32, 32)); // exact device pixels on any Qt
+  QCOMPARE(hiDpi.size(), hiDpiNormal.size());
   QVERIFY(qFuzzyCompare(hiDpi.devicePixelRatio(), 2.0));
-  const qint64 hiDpiAlpha = alphaSum(hiDpi);
-  QVERIFY(hiDpiAlpha > 0 && hiDpiAlpha < fluentNormal * 4);
+  QVERIFY(alphaSum(hiDpi) > 0 && alphaSum(hiDpi) < alphaSum(hiDpiNormal));
 }
 
 void TstIconProvider::disabledKeepsAspectOnHiDpi() {

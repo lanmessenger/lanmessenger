@@ -67,6 +67,8 @@ jobs:
               || { echo "metainfo launchable drifted" >&2; exit 1; }
             test -n "$(find /usr /app -name libqsqlite.so 2>/dev/null | head -1)" \
               || { echo "qsqlite driver missing" >&2; exit 1; }
+            test -n "$(find /usr /app -name libqsvg.so 2>/dev/null | head -1)" \
+              || { echo "qsvg plugin missing" >&2; exit 1; }
           '
 
       - name: Validate AppStream metadata

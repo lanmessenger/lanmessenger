@@ -130,6 +130,7 @@ jobs:
             qt6-translations-l10n \
             qt6-multimedia-dev \
             libqt6sql6-sqlite \
+            qt6-svg-dev \
             libssl-dev \
             xvfb xauth x11-utils x11-apps wmctrl \
             openbox tint2 pcmanfm dbus-x11 \
@@ -182,7 +183,7 @@ jobs:
         with:
           version: '6.8.3'
           arch: clang_64
-          modules: 'qtmultimedia qtshadertools qtimageformats'
+          modules: 'qtmultimedia qtshadertools qtimageformats qtsvg'
           cache: true
 
       - name: Install OpenSSL (macOS)

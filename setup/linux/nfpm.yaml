@@ -30,6 +30,7 @@ depends:
 - libqt6sql6t64 (>= 6.2) | libqt6sql6 (>= 6.2)
 - libqt6sql6-sqlite
 - libqt6multimedia6 (>= 6.2)
+- libqt6svg6t64 (>= 6.2) | libqt6svg6 (>= 6.2)
 - qt6-qpa-plugins (>= 6.2)
 - libssl3t64 | libssl3
 recommends:
@@ -44,6 +45,7 @@ overrides:
     - qt6-qtbase >= 6.2
     - qt6-qtbase-gui >= 6.2
     - qt6-qtmultimedia >= 6.2
+    - qt6-qtsvg >= 6.2
     - openssl-libs
     recommends:
     - google-noto-color-emoji-fonts
@@ -54,6 +56,7 @@ overrides:
     # pacman would interactively ask to pick qt6-multimedia-backend,
     # hanging CI. The ffmpeg variant resolves non-interactively.
     - qt6-multimedia-ffmpeg
+    - qt6-svg
     - openssl
     # Recommends and Suggests both land in .PKGINFO optdepend.
     recommends:

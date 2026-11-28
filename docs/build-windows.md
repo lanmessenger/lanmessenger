@@ -32,8 +32,11 @@ folder.
 ## Qt deployment
 
 To gather the Qt libraries and plugins into the output folder, run
-`windeployqt --release <output>\lmc.exe` afterwards, as done in the CI
-build. The Qt 6 TLS backend plugins (the `tls` folder) are needed for SSL
+`windeployqt --release --svg <output>\lmc.exe` afterwards, as done in the CI
+build. The `--svg` flag stages the QtSvg module and the `imageformats\qsvg.dll`
+plugin: lmc does not link `Qt6::Svg` (icons go through the image plugin),
+so a plain `windeployqt` would skip them and the app would silently fall back
+to PNG icons. The Qt 6 TLS backend plugins (the `tls` folder) are needed for SSL
 support; copy them from your Qt installation's `plugins\tls` folder into
 the output `tls` folder if `windeployqt` skipped them (the CI build does
 this as a separate step). The SQLite driver (`sqldrivers\qsqlite.dll`,

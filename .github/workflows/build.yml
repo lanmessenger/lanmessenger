@@ -91,6 +91,7 @@ jobs:
             qt6-translations-l10n \
             qt6-multimedia-dev \
             libqt6sql6-sqlite \
+            libqt6svg6-dev \
             libssl-dev libgl1-mesa-dev \
             xvfb xauth \
             fonts-noto-color-emoji
@@ -224,6 +225,7 @@ jobs:
         with:
           version: '6.8.3'
           arch: win64_msvc2022_64
+          modules: 'qtsvg'
           cache: true
 
       - name: Install OpenSSL
@@ -302,7 +304,7 @@ jobs:
         shell: cmd
         run: |
           set QTDIR=%QT_ROOT_DIR%
-          windeployqt --release release\lmc.exe
+          windeployqt --release --svg release\lmc.exe
 
       # setup.nsi installs vc_redist.x64.exe from this tree: windeployqt
       # stages it, fail fast if it didn't.
@@ -382,6 +384,7 @@ jobs:
           if (-not (Test-Path "$stage\release\Qt6Core.dll")) { throw "Qt runtime missing beside test binary" }
           if (-not (Test-Path "$stage\release\platforms\qwindows.dll")) { throw "Qt platform plugin missing" }
           if (-not (Test-Path "$stage\release\sqldrivers\qsqlite.dll")) { throw "Qt sqlite driver missing" }
+          if (-not (Test-Path "$stage\release\imageformats\qsvg.dll")) { throw "Qt svg plugin missing" }
           Copy-Item build/tools/lmc-agent/lan-messenger-test.exe "$stage\release\"
           Copy-Item openssl/bin/*.dll "$stage\release\"
           Copy-Item build/tools/lmm/lmmd.exe "$stage\build\tools\lmm\"
@@ -438,7 +441,7 @@ jobs:
         with:
           version: '6.8.3'
           arch: clang_64
-          modules: 'qtmultimedia qtshadertools qtimageformats'
+          modules: 'qtmultimedia qtshadertools qtimageformats qtsvg'
           cache: true
 
       - name: Install OpenSSL

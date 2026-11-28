@@ -63,7 +63,7 @@ jobs:
           echo '--- .PKGINFO ---'
           tar -xOf "./${pkg[0]}" .PKGINFO
           echo '--- depends ---'
-          for dep in qt6-base qt6-multimedia-ffmpeg openssl; do
+          for dep in qt6-base qt6-multimedia-ffmpeg qt6-svg openssl; do
             tar -xOf "./${pkg[0]}" .PKGINFO | grep -E "^depend = ${dep}([ >=]|$)" \
               || { echo "missing depend: ${dep}" >&2; exit 1; }
           done
@@ -107,6 +107,8 @@ jobs:
           # inside qt6-base on Arch — assert the file, not the assumption).
           pacman -Ql qt6-base | grep -E 'libqsqlite\.so$' \
             || { echo 'system QSQLite driver file missing (qt6-base)' >&2; exit 1; }
+          pacman -Ql qt6-svg | grep -E 'libqsvg\.so$' \
+            || { echo 'system qsvg plugin file missing (qt6-svg)' >&2; exit 1; }
 
       - name: Validate AppStream metadata
         run: |

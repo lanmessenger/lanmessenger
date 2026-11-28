@@ -19,6 +19,39 @@ cp -r "../../release/$APP" "$APP"
 # Copy all the required dependencies into the app bundle, and set correct lookup paths
 "$QTDIR/bin/macdeployqt" "$APP" -verbose=2
 
+# macdeployqt skips qsvg unless the app links QtSvg; stage it by hand.
+test -f "$QTDIR/plugins/imageformats/libqsvg.dylib" || {
+  echo "staging failed: qsvg plugin missing in Qt install (install the qtsvg Qt module)" >&2
+  exit 1
+}
+test -f "$QTDIR/lib/QtSvg.framework/Versions/A/QtSvg" || {
+  echo "staging failed: QtSvg framework binary missing in Qt install (install the qtsvg Qt module)" >&2
+  exit 1
+}
+mkdir -p "$APP/Contents/PlugIns/imageformats" "$APP/Contents/Frameworks"
+cp "$QTDIR/plugins/imageformats/libqsvg.dylib" "$APP/Contents/PlugIns/imageformats/"
+cp -R "$QTDIR/lib/QtSvg.framework" "$APP/Contents/Frameworks/"
+for f in "$APP/Contents/PlugIns/imageformats/libqsvg.dylib" \
+         "$APP/Contents/Frameworks/QtSvg.framework/Versions/A/QtSvg"; do
+  lc_id=$(otool -D "$f" | tail -n 1 | awk '{print $1}')
+  otool -L "$f" | awk '$1 ~ /^@rpath\/Qt.*\.framework/ {print $1}' | while IFS= read -r dep; do
+    if [ "$dep" = "$lc_id" ]; then
+      install_name_tool -id "@executable_path/../Frameworks/${dep#@rpath/}" "$f"
+    else
+      install_name_tool -change "$dep" "@executable_path/../Frameworks/${dep#@rpath/}" "$f"
+    fi
+  done
+done
+
+test -f "$APP/Contents/PlugIns/imageformats/libqsvg.dylib" || {
+  echo "staging failed: qsvg plugin missing in app bundle" >&2
+  exit 1
+}
+test -f "$APP/Contents/Frameworks/QtSvg.framework/Versions/A/QtSvg" || {
+  echo "staging failed: QtSvg framework binary missing in app bundle" >&2
+  exit 1
+}
+
 # macdeployqt stages the frameworks but leaves the main binary's @rpath
 # refs without an LC_RPATH, so the shipped app aborts at launch with
 # "Library not loaded ... no LC_RPATH's found". Add the frameworks dir

@@ -75,6 +75,10 @@ jobs:
           test -d "$app/Contents/PlugIns/tls"
           test -d "$app/Contents/PlugIns/sqldrivers"
           test -e "$app/Contents/PlugIns/sqldrivers/libqsqlite.dylib"
+          test -e "$app/Contents/PlugIns/imageformats/libqsvg.dylib" \
+            || { echo 'missing qsvg plugin in bundle' >&2; exit 1; }
+          test -f "$app/Contents/Frameworks/QtSvg.framework/Versions/A/QtSvg" \
+            || { echo 'missing QtSvg framework binary in bundle' >&2; exit 1; }
           for f in "$app/Contents/MacOS/lmc.rcc" "$app/Contents/Info.plist" \
                    "$app/Contents/MacOS/lang/de_DE.qm" \
                    "$app/Contents/MacOS/lang/system/qtbase_de.qm"; do
