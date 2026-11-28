@@ -5,6 +5,7 @@
 #include <QTimer>
 #include <QSysInfo>
 #include "network/network.h"
+#include "network/handshake.h"
 #include "core/settings.h"
 #include "core/stdlocation.h"
 #include "core/lmccategories.h"
@@ -281,35 +282,28 @@ void lmcMessaging::timer_timeout(void) {
   checkPendingMsg();
 }
 
-static QString makeUserId(const QString& baseId, const QString& logonName) {
-  QString userId = baseId;
-  userId.append(logonName);
-  userId.remove(":");
-  return userId;
-}
-
 QString lmcMessaging::createUserId(QString* lpszAddress, QString* lpszUserName) {
   //	Sticky fallback: a once-generated persisted id wins over adapters.
   if(pSettings) {
     QString baseId = pSettings->value(IDS_USERID, IDS_USERID_VAL).toString();
     if(!baseId.isEmpty())
-      return makeUserId(baseId, *lpszUserName);
+      return lmcHandshake::makeUserId(baseId, *lpszUserName);
   }
 
   if(!lpszAddress->isEmpty())
-    return makeUserId(*lpszAddress, *lpszUserName);
+    return lmcHandshake::makeUserId(*lpszAddress, *lpszUserName);
 
   //	No MAC (e.g. EasyTier on Windows): fall back to machineUniqueId()+login.
   QByteArray machineId = QSysInfo::machineUniqueId();
   if(!machineId.isEmpty())
-    return makeUserId(QString::fromLatin1(machineId), *lpszUserName);
+    return lmcHandshake::makeUserId(QString::fromLatin1(machineId), *lpszUserName);
 
   //	Last resort: persisted random id, stable across restarts.
   if(pSettings) {
     QString baseId = Helper::getUuid();
     pSettings->setValue(IDS_USERID, baseId);
     pSettings->sync();
-    return makeUserId(baseId, *lpszUserName);
+    return lmcHandshake::makeUserId(baseId, *lpszUserName);
   }
 
   return QString();

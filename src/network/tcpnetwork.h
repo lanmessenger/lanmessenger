@@ -5,6 +5,7 @@
 
 #include <QObject>
 #include <QString>
+#include <QByteArray>
 #include <QList>
 #include <QMap>
 #include <QHostAddress>
@@ -12,6 +13,7 @@
 
 class QTcpSocket;
 class QTcpServer;
+class QTimer;
 class FileSender;
 class FileReceiver;
 class MsgStream;
@@ -22,8 +24,16 @@ class lmcTcpNetwork : public QObject {
   Q_OBJECT
 
 public:
+  //	Handshake reassembly: sender writes once and waits, TCP may still
+  //	split it, and the wire has no length prefix, so parse on quiet.
+  struct PendingHandshake {
+    QByteArray buf;
+    QTimer* quiet = nullptr;
+    QTimer* deadline = nullptr;
+  };
+
   lmcTcpNetwork(void);
-  ~lmcTcpNetwork(void) {}
+  ~lmcTcpNetwork(void);
 
   void init(int nPort);
   void start(void);
@@ -53,6 +63,10 @@ signals:
 private slots:
   void server_newConnection(void);
   void socket_readyRead(void);
+  void handshake_quietTimeout(void);
+  void handshake_deadlineTimeout(void);
+  void socket_destroyed(QObject* socket);
+  void handshake_peerGone(void);
   void msgStream_connectionLost(QString* lpszUserId);
   void update(FileMode mode, FileOp op, FileType type, QString* lpszId, QString* lpszUserId, QString* lpszData);
   void receiveMessage(QString* lpszUserId, QString* lpszAddress, QByteArray& data);
@@ -67,11 +81,15 @@ private:
   FileReceiver* getReceiver(QString id, QString userId);
   void removeSender(FileSender* pSender);
   void removeReceiver(FileReceiver* pReceiver);
+  QMap<QTcpSocket*, PendingHandshake>::iterator findPending(QTimer* timer);
+  void takeHandshake(QTcpSocket* socket);
+  void failHandshake(QTcpSocket* socket);
 
   QTcpServer* server;
   QList<FileSender*> sendList;
   QList<FileReceiver*> receiveList;
   QMap<QString, MsgStream*> messageMap;
+  QMap<QTcpSocket*, PendingHandshake> pendingHandshake_;
   MsgStream* locMsgStream;
   bool isRunning;
   bool stoppingForExit; // terminal, no restart after stop()

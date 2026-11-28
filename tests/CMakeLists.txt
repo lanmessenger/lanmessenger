@@ -136,6 +136,14 @@ set_tests_properties(chatdnd PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 lmc_add_unit_test(iconprovider unit/tst_iconprovider.cpp ../src/resource.qrc)
 set_tests_properties(iconprovider PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 
+# TCP handshake parser (avatar/file-transfer regression: long ids, splits).
+lmc_add_unit_test(handshake unit/tst_handshake.cpp)
+set_tests_properties(handshake PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+
+# TCP handshake dispatch (quiet/deadline/take/fail/suspend, live sockets).
+lmc_add_unit_test(tcphandshake unit/tst_tcphandshake.cpp)
+set_tests_properties(tcphandshake PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+
 # Aggregate for CI: `cmake --build build --target lmc_unit_tests` builds every
 # unit test without listing them in build.yml. This aggregate itself is not
 # part of ALL; the tst_* executables stay in ALL as before. `package-local`

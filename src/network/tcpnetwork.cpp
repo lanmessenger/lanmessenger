@@ -3,11 +3,13 @@
 // Copyright (c) 2026 LAN Messenger.
 #include <QTcpServer>
 #include <QTcpSocket>
+#include <QTimer>
 #include "core/lmccategories.h"
 #include "core/shared.h"
 #include "core/crypto.h"
 #include "tcpnetwork.h"
 #include "netstreamer.h"
+#include "handshake.h"
 #include "datagram.h"
 #include "messaging/xmlmessage.h"
 #include "core/settings.h"
@@ -23,6 +25,14 @@ lmcTcpNetwork::lmcTcpNetwork(void) {
   ipAddress = QHostAddress::Null;
   server = new QTcpServer(this);
   connect(server, &QTcpServer::newConnection, this, &lmcTcpNetwork::server_newConnection);
+}
+
+lmcTcpNetwork::~lmcTcpNetwork(void) {
+  //	Members die before children: reap the sockets here, or a child's
+  //	destroyed() would touch a dead map. failHandshake is parenthood-proof.
+  QList<QTcpSocket*> pending = pendingHandshake_.keys();
+  for(int index = 0; index < pending.count(); index++)
+    failHandshake(pending[index]);
 }
 
 void lmcTcpNetwork::init(int nPort) {
@@ -58,6 +68,10 @@ void lmcTcpNetwork::suspend(void) {
     QString peerId = peerIds[index];
     dropConnection(&peerId);
   }
+  //	Undecided sockets die with the transport, not on their timers.
+  QList<QTcpSocket*> pending = pendingHandshake_.keys();
+  for(int index = 0; index < pending.count(); index++)
+    failHandshake(pending[index]);
   isRunning = false;
 }
 
@@ -251,24 +265,113 @@ int lmcTcpNetwork::serverPort(void) const {
 void lmcTcpNetwork::server_newConnection(void) {
   qCInfo(lmcNetTcp(), "New connection received");
   QTcpSocket* socket = server->nextPendingConnection();
+  if(!socket)
+    return;
+  PendingHandshake pending;
+  pending.quiet = new QTimer(this);
+  pending.quiet->setSingleShot(true);
+  pending.quiet->setInterval(lmcHandshake::HandshakeQuietMs);
+  connect(pending.quiet, &QTimer::timeout, this, &lmcTcpNetwork::handshake_quietTimeout);
+  pending.deadline = new QTimer(this);
+  pending.deadline->setSingleShot(true);
+  pending.deadline->setInterval(lmcHandshake::HandshakeTimeoutMs);
+  connect(pending.deadline, &QTimer::timeout, this, &lmcTcpNetwork::handshake_deadlineTimeout);
+  pending.deadline->start();
+  pendingHandshake_.insert(socket, pending);
   connect(socket, &QIODevice::readyRead, this, &lmcTcpNetwork::socket_readyRead);
+  connect(socket, &QAbstractSocket::disconnected, this, &lmcTcpNetwork::handshake_peerGone);
+  connect(socket, &QAbstractSocket::errorOccurred, this, &lmcTcpNetwork::handshake_peerGone);
+  connect(socket, &QObject::destroyed, this, &lmcTcpNetwork::socket_destroyed);
 }
 
 void lmcTcpNetwork::socket_readyRead(void) {
-  QTcpSocket* socket = (QTcpSocket*)sender();
-  disconnect(socket, &QIODevice::readyRead, this, &lmcTcpNetwork::socket_readyRead);
-
-  QByteArray buffer = socket->read(64);
-  if(buffer.startsWith("MSG")) {
-    //	read user id from socket and assign socket to correct message stream
-    QString userId(buffer.mid(3)); // 3 is length of "MSG"
-    addMsgSocket(&userId, socket);
-  } else if(buffer.startsWith("FILE")) {
-    //	read transfer id from socket and assign socket to correct file receiver
-    QString id(buffer.mid(4, 32)); // 4 is length of "FILE", 32 is length of File Id
-    QString userId(buffer.mid(36));
-    addFileSocket(&id, &userId, socket);
+  QTcpSocket* socket = qobject_cast<QTcpSocket*>(sender());
+  auto it = pendingHandshake_.find(socket);
+  if(it == pendingHandshake_.end())
+    return;
+  //	No pushback of the tail: both senders emit the handshake and wait
+  //	for a reply, so nothing legitimate follows it in the same flight.
+  it.value().buf += socket->readAll();
+  if(it.value().buf.size() > lmcHandshake::MaxHandshakeLen) {
+    failHandshake(socket);
+    return;
   }
+  if(!it.value().buf.isEmpty() && it.value().buf[0] != 'M' && it.value().buf[0] != 'F') {
+    //	First byte is immutable: this can never grow into a handshake.
+    failHandshake(socket);
+    return;
+  }
+  it.value().quiet->start();
+}
+
+void lmcTcpNetwork::handshake_quietTimeout(void) {
+  auto it = findPending(qobject_cast<QTimer*>(sender()));
+  if(it == pendingHandshake_.end())
+    return;
+  lmcHandshake::Handshake handshake = lmcHandshake::parseHandshake(it.value().buf);
+  if(handshake.type == lmcHandshake::HandshakeType::NeedMore)
+    return;
+  QTcpSocket* socket = it.key();
+  takeHandshake(socket);
+  if(handshake.type == lmcHandshake::HandshakeType::Msg) {
+    addMsgSocket(&handshake.userId, socket);
+  } else if(handshake.type == lmcHandshake::HandshakeType::File) {
+    addFileSocket(&handshake.fileId, &handshake.userId, socket);
+  } else {
+    //	Stale id or garbage: take ownership, do not leak.
+    socket->abort();
+    socket->deleteLater();
+  }
+}
+
+void lmcTcpNetwork::handshake_deadlineTimeout(void) {
+  auto it = findPending(qobject_cast<QTimer*>(sender()));
+  if(it != pendingHandshake_.end())
+    failHandshake(it.key());
+}
+
+void lmcTcpNetwork::socket_destroyed(QObject* socket) {
+  takeHandshake(qobject_cast<QTcpSocket*>(socket));
+}
+
+void lmcTcpNetwork::handshake_peerGone(void) {
+  QTcpSocket* socket = qobject_cast<QTcpSocket*>(sender());
+  if(socket)
+    failHandshake(socket);
+}
+
+QMap<QTcpSocket*, lmcTcpNetwork::PendingHandshake>::iterator lmcTcpNetwork::findPending(QTimer* timer) {
+  for(auto it = pendingHandshake_.begin(); it != pendingHandshake_.end(); ++it) {
+    if(it.value().quiet == timer || it.value().deadline == timer)
+      return it;
+  }
+  return pendingHandshake_.end();
+}
+
+void lmcTcpNetwork::takeHandshake(QTcpSocket* socket) {
+  auto it = pendingHandshake_.find(socket);
+  if(it == pendingHandshake_.end())
+    return;
+  it.value().quiet->stop();
+  it.value().quiet->deleteLater();
+  it.value().deadline->stop();
+  it.value().deadline->deleteLater();
+  pendingHandshake_.erase(it);
+  //	All network-owned hooks: after handoff the socket belongs to the
+  //	stream, and a leftover peerGone would abort a live transfer.
+  disconnect(socket, &QIODevice::readyRead, this, &lmcTcpNetwork::socket_readyRead);
+  disconnect(socket, &QAbstractSocket::disconnected, this, &lmcTcpNetwork::handshake_peerGone);
+  disconnect(socket, &QAbstractSocket::errorOccurred, this, &lmcTcpNetwork::handshake_peerGone);
+  disconnect(socket, &QObject::destroyed, this, &lmcTcpNetwork::socket_destroyed);
+}
+
+void lmcTcpNetwork::failHandshake(QTcpSocket* socket) {
+  //	Defensive: a legitimate socket may already be handed off or reaped.
+  if(pendingHandshake_.find(socket) == pendingHandshake_.end())
+    return;
+  takeHandshake(socket);
+  socket->abort();
+  socket->deleteLater();
 }
 
 void lmcTcpNetwork::msgStream_connectionLost(QString* lpszUserId) {
@@ -350,8 +453,13 @@ void lmcTcpNetwork::receiveMessage(QString* lpszUserId, QString* lpszAddress, QB
 
 void lmcTcpNetwork::addFileSocket(QString* lpszId, QString* lpszUserId, QTcpSocket* pSocket) {
   FileReceiver* receiver = getReceiver(*lpszId, *lpszUserId);
-  if(receiver)
+  if(receiver) {
     receiver->init(pSocket);
+    return;
+  }
+  //	Stale request: take ownership, do not leak.
+  pSocket->abort();
+  pSocket->deleteLater();
 }
 
 void lmcTcpNetwork::addMsgSocket(QString* lpszUserId, QTcpSocket* pSocket) {

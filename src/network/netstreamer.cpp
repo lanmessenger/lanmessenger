@@ -9,6 +9,7 @@
 #include <QFile>
 #include "core/lmccategories.h"
 #include "netstreamer.h"
+#include "handshake.h"
 
 const qint64 bufferSize = 65535;
 
@@ -66,9 +67,7 @@ void FileSender::stop(void) {
 }
 
 void FileSender::connected(void) {
-  QByteArray data = id.toLocal8Bit();
-  data.append(localId.toLocal8Bit());
-  data.insert(0, "FILE"); // insert indicator that this socket handles file transfer
+  QByteArray data = lmcHandshake::buildFileHandshake(id, localId);
   //	send an id message and then wait for a START message
   //	from receiver, which will trigger readyRead signal
   socket->write(data);
@@ -192,6 +191,8 @@ FileReceiver::~FileReceiver(void) {
 
 void FileReceiver::init(QTcpSocket* socket) {
   this->socket = socket;
+  //	Same as MsgStream::init: server-owned socket dies with the receiver.
+  socket->setParent(this);
   connect(socket, &QAbstractSocket::disconnected, this, &FileReceiver::disconnected);
   connect(this->socket, &QIODevice::readyRead, this, &FileReceiver::readyRead);
 
@@ -384,8 +385,7 @@ void MsgStream::sendMessage(QByteArray& data) {
 }
 
 void MsgStream::connected(void) {
-  outData = localId.toLocal8Bit();
-  outData.insert(0, "MSG"); // insert indicator that this socket handles messages
+  outData = lmcHandshake::buildMsgHandshake(localId);
   outDataLen = outData.length();
 
   //	send an id message and then wait for public key message
