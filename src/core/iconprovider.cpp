@@ -159,8 +159,8 @@ DisabledParams disabledParamsForPack(const QString& pack) {
   DisabledParams params;
   QFile f(QStringLiteral(":/icons/") + pack + QStringLiteral("/pack.json"));
   if(f.open(QIODevice::ReadOnly))
-    params = IconProvider::parseDisabledParams(
-      QJsonDocument::fromJson(f.readAll()).object().value(QStringLiteral("disabled")).toObject());
+    params = IconProvider::parseDisabledValue(
+      QJsonDocument::fromJson(f.readAll()).object().value(QStringLiteral("disabled")));
 
   cache.insert(pack, params);
   return params;
@@ -177,12 +177,28 @@ bool iconCandidateIsLoadable(const QIcon& icon) {
 
 DisabledParams IconProvider::parseDisabledParams(const QJsonObject& disabled) {
   DisabledParams params;
+  const QJsonValue enabled = disabled.value(QStringLiteral("enabled"));
+  if(enabled.isBool())
+    params.enabled = enabled.toBool();
   if(disabled.contains(QStringLiteral("opacity")))
     params.opacity = qBound(0.05, disabled.value(QStringLiteral("opacity")).toDouble(params.opacity), 1.0);
   if(disabled.contains(QStringLiteral("desaturation")))
     params.desaturation =
       qBound(0.0, disabled.value(QStringLiteral("desaturation")).toDouble(params.desaturation), 1.0);
   return params;
+}
+
+DisabledParams IconProvider::parseDisabledValue(const QJsonValue& disabled) {
+  if(disabled.isBool()) {
+    if(disabled.toBool())
+      return DisabledParams();
+    DisabledParams params;
+    params.enabled = false;
+    return params;
+  }
+  if(disabled.isObject())
+    return parseDisabledParams(disabled.toObject());
+  return DisabledParams();
 }
 
 QStringList IconProvider::defaultSearchPaths() {
@@ -301,12 +317,12 @@ QIcon IconProvider::icon(IconId id) {
   for(const QString& candidate : candidates) {
     const QIcon loaded(candidate);
     if(iconCandidateIsLoadable(loaded)) {
-      const QIcon wrapped(new DimIconEngine(loaded, params));
+      const QIcon out = params.enabled ? QIcon(new DimIconEngine(loaded, params)) : loaded;
       QMutexLocker cacheLocker(&cacheMutex());
       //  Paths may have changed mid-load; don't poison a fresh cache.
       if(generation == cacheGenerationStorage())
-        iconCache().insert(id, wrapped);
-      return wrapped;
+        iconCache().insert(id, out);
+      return out;
     }
   }
 

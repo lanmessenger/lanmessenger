@@ -26,6 +26,7 @@ private slots:
   void disabledCacheSeparatesSizeAndState();
   void disabledCoversOnAndFallbackPacks();
   void disabledKeepsAspectOnHiDpi();
+  void disabledOptOutForDefault();
   void parseDisabledParams();
   void missingFallsBack();
 };
@@ -156,6 +157,8 @@ void TstIconProvider::disabledIsDimmed() {
   pm.fill(Qt::red);
   QVERIFY(pm.save(dir.filePath(QStringLiteral("action.send.png")), "PNG"));
 
+  //  setSearchPaths keeps the active pack.
+  IconProvider::setPack(QStringLiteral("fluent"));
   IconProvider::setSearchPaths({dir.path()});
   const QIcon icon = IconProvider::icon(IconId::Send);
   QVERIFY(!icon.isNull());
@@ -195,6 +198,7 @@ void TstIconProvider::disabledCacheSeparatesSizeAndState() {
   pm.fill(Qt::red);
   QVERIFY(pm.save(dir.filePath(QStringLiteral("action.send.png")), "PNG"));
 
+  IconProvider::setPack(QStringLiteral("fluent"));
   IconProvider::setSearchPaths({dir.path()});
   const QIcon icon = IconProvider::icon(IconId::Send);
   //  Regression: (w,h|On) and (w,h+1|Off) shared one cache key (h|flag).
@@ -242,6 +246,7 @@ void TstIconProvider::disabledKeepsAspectOnHiDpi() {
   pm.fill(Qt::red);
   QVERIFY(pm.save(dir.filePath(QStringLiteral("action.send.png")), "PNG"));
 
+  IconProvider::setPack(QStringLiteral("fluent"));
   IconProvider::setSearchPaths({dir.path()});
   const QIcon icon = IconProvider::icon(IconId::Send);
   //  Non-square source: Normal aspect-fits, Disabled must share the size.
@@ -252,6 +257,21 @@ void TstIconProvider::disabledKeepsAspectOnHiDpi() {
   QCOMPARE(disabled.height(), disabled.width() * 2);
   QVERIFY(qFuzzyCompare(disabled.devicePixelRatio(), 2.0));
   QVERIFY(alphaSum(disabled) > 0 && alphaSum(disabled) < alphaSum(normal));
+}
+
+void TstIconProvider::disabledOptOutForDefault() {
+  //  Disabled equals Normal when dimming is off.
+  QVERIFY(!IconProvider::parseDisabledValue(QJsonValue(false)).enabled);
+  QVERIFY(IconProvider::parseDisabledValue(QJsonValue(true)).enabled);
+  QVERIFY(IconProvider::parseDisabledValue(QJsonValue()).enabled);
+
+  IconProvider::setPack(QStringLiteral("default"));
+  const QIcon icon = IconProvider::icon(IconId::Send);
+  QVERIFY(!icon.isNull());
+  const QPixmap normal = icon.pixmap(QSize(16, 16), QIcon::Normal);
+  const QPixmap disabled = icon.pixmap(QSize(16, 16), QIcon::Disabled);
+  QVERIFY(!normal.isNull() && !disabled.isNull());
+  QCOMPARE(alphaSum(disabled), alphaSum(normal));
 }
 
 void TstIconProvider::parseDisabledParams() {
@@ -284,6 +304,14 @@ void TstIconProvider::parseDisabledParams() {
   QJsonObject floored;
   floored.insert(QStringLiteral("opacity"), -2.0);
   QVERIFY(qAbs(IconProvider::parseDisabledParams(floored).opacity - 0.05) < 1e-12);
+
+  QJsonObject off;
+  off.insert(QStringLiteral("enabled"), false);
+  off.insert(QStringLiteral("opacity"), 0.7);
+  const DisabledParams disabled = IconProvider::parseDisabledParams(off);
+  QVERIFY(!disabled.enabled);
+  QVERIFY(qAbs(disabled.opacity - 0.7) < 1e-12);
+  QVERIFY(!IconProvider::parseDisabledValue(QJsonValue(off)).enabled);
 }
 
 void TstIconProvider::missingFallsBack() {

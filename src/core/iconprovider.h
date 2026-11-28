@@ -5,11 +5,12 @@
 #include <QHash>
 #include <QIcon>
 #include <QJsonObject>
+#include <QJsonValue>
 #include <QString>
 #include <QStringList>
 
 //  icon() returns the first loadable <id>.svg->.png->.ico with a unified
-//  Disabled fade (overrides in pack.json); null is not cached.
+//  Disabled fade (overrides in pack.json, false disables the fade); null is not cached.
 //  resolvedPath() is existence order, diagnostic only.
 enum class IconId {
   Close,
@@ -59,6 +60,7 @@ enum class IconId {
 };
 
 struct DisabledParams {
+  bool enabled = true;
   double opacity = 0.5;
   double desaturation = 0.4;
 };
@@ -81,6 +83,7 @@ public:
   static QString displayNameFor(const QString& pack);
   static QStringList searchPathsFor(const QString& pack);
   static DisabledParams parseDisabledParams(const QJsonObject& disabled);
+  static DisabledParams parseDisabledValue(const QJsonValue& disabled);
 };
 
 inline size_t qHash(IconId id, size_t seed = 0) noexcept {
