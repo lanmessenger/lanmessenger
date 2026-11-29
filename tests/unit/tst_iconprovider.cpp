@@ -20,7 +20,7 @@ private slots:
   void packDisplayNames();
   void systemPackThemeIcons();
   void systemPackThemeHit();
-  void unknownPackFallsBackToDefault();
+  void unknownPackFallsBackToFluent();
   void svgExistenceOrderWinsOverPng();
   void brokenSvgFallsBackToPng();
   void userWinsOverBuiltin();
@@ -28,7 +28,7 @@ private slots:
   void disabledCacheSeparatesSizeAndState();
   void disabledCoversOnAndFallbackPacks();
   void disabledKeepsAspectOnHiDpi();
-  void disabledOptOutForDefault();
+  void disabledOptOutForLegacy();
   void parseDisabledParams();
   void missingFallsBack();
 };
@@ -42,35 +42,36 @@ void TstIconProvider::cleanup() {
 }
 
 void TstIconProvider::builtinResolves() {
-  //  Builtin png/ico set.
+  //  Builtin fluent set (SVG, light/dark + shared root).
   const QString sendPath = IconProvider::resolvedPath(IconId::Send);
   QVERIFY2(!sendPath.isEmpty(), "Send missing");
-  QVERIFY(sendPath.endsWith(QStringLiteral("action.send.png")));
+  QVERIFY(sendPath.endsWith(QStringLiteral("action.send.svg")));
   QVERIFY(!IconProvider::icon(IconId::Send).isNull());
 
   QVERIFY(!IconProvider::resolvedPath(IconId::StatusOnline).isEmpty());
   QVERIFY(!IconProvider::icon(IconId::StatusOnline).isNull());
 
-  //  .ico layers intact.
   const QString windowPath = IconProvider::resolvedPath(IconId::WindowOnline);
   QVERIFY2(!windowPath.isEmpty(), "WindowOnline missing");
-  QVERIFY(windowPath.endsWith(QStringLiteral("window.online.ico")));
+  QVERIFY(windowPath.endsWith(QStringLiteral("window.online.svg")));
   QVERIFY(!IconProvider::icon(IconId::WindowOnline).isNull());
 }
 
 void TstIconProvider::packsScan() {
   const QStringList packs = IconProvider::availablePacks();
-  QVERIFY(packs.contains(QStringLiteral("default")));
+  QVERIFY(packs.contains(QStringLiteral("fluent")));
+  QVERIFY(packs.contains(QStringLiteral("legacy")));
   QVERIFY(packs.contains(QStringLiteral("papirus")));
   QVERIFY(packs.contains(QStringLiteral("papirus-color")));
   //  "system" is a test-only fixture (system-pack.qrc maps docs/examples/),
   //  not shipped in src/resource.qrc.
   QVERIFY(packs.contains(QStringLiteral("system")));
-  QCOMPARE(packs.first(), QStringLiteral("default"));
+  QCOMPARE(packs.first(), QStringLiteral("fluent"));
 }
 
 void TstIconProvider::packDisplayNames() {
-  QCOMPARE(IconProvider::displayNameFor(QStringLiteral("default")), QStringLiteral("Default"));
+  QCOMPARE(IconProvider::displayNameFor(QStringLiteral("fluent")), QStringLiteral("Fluent"));
+  QCOMPARE(IconProvider::displayNameFor(QStringLiteral("legacy")), QStringLiteral("Legacy"));
   QCOMPARE(IconProvider::displayNameFor(QStringLiteral("papirus")), QStringLiteral("Papirus"));
   QCOMPARE(IconProvider::displayNameFor(QStringLiteral("papirus-color")), QStringLiteral("Papirus Color"));
   QCOMPARE(IconProvider::displayNameFor(QStringLiteral("system")), QStringLiteral("System theme"));
@@ -105,13 +106,13 @@ void TstIconProvider::systemPackThemeIcons() {
   for(IconId id : bundled)
     QVERIFY2(IconProvider::themeIconNames(id).isEmpty(), "status/window must stay bundled");
 
-  //  Headless-safe: theme hit or default fallback, both loadable.
+  //  Headless-safe: theme hit or fluent fallback, both loadable.
   const QString sendPath = IconProvider::resolvedPath(IconId::Send);
   QVERIFY(sendPath.startsWith(QStringLiteral("theme:")) ||
-          sendPath.endsWith(QStringLiteral("action.send.png")));
+          sendPath.endsWith(QStringLiteral("action.send.svg")));
   QVERIFY(!IconProvider::icon(IconId::Send).isNull());
   const QString statusPath = IconProvider::resolvedPath(IconId::StatusOnline);
-  QVERIFY(statusPath.endsWith(QStringLiteral("status.online.png")));
+  QVERIFY(statusPath.endsWith(QStringLiteral("status.online.svg")));
 }
 
 namespace {
@@ -153,24 +154,26 @@ void TstIconProvider::systemPackThemeHit() {
   IconProvider::setPack(QStringLiteral("system"));
   QCOMPARE(IconProvider::resolvedPath(IconId::Send), QStringLiteral("theme:mail-send-symbolic"));
   QVERIFY(!IconProvider::icon(IconId::Send).pixmap(QSize(16, 16)).isNull());
-  QVERIFY(IconProvider::resolvedPath(IconId::AddContact).endsWith(QStringLiteral("action.addcontact.png")));
+  QVERIFY(IconProvider::resolvedPath(IconId::AddContact).endsWith(QStringLiteral("action.addcontact.svg")));
   QVERIFY(!IconProvider::icon(IconId::AddContact).isNull());
-  QVERIFY(IconProvider::resolvedPath(IconId::StatusOnline).endsWith(QStringLiteral("status.online.png")));
+  QVERIFY(IconProvider::resolvedPath(IconId::StatusOnline).endsWith(QStringLiteral("status.online.svg")));
 }
 
-void TstIconProvider::unknownPackFallsBackToDefault() {
-  QCOMPARE(IconProvider::searchPathsFor(QStringLiteral("default")), IconProvider::defaultSearchPaths());
+void TstIconProvider::unknownPackFallsBackToFluent() {
+  QCOMPARE(IconProvider::searchPathsFor(QStringLiteral("fluent")), IconProvider::defaultSearchPaths());
   const QStringList paths = IconProvider::searchPathsFor(QStringLiteral("papirus"));
-  QCOMPARE(paths.size(), 3);
+  QCOMPARE(paths.size(), 5);
   QVERIFY(paths.first().startsWith(QStringLiteral(":/icons/papirus/")));
   QCOMPARE(paths.at(1), QStringLiteral(":/icons/papirus"));
-  QCOMPARE(paths.last(), QStringLiteral(":/icons/default"));
+  QVERIFY(paths.at(2).startsWith(QStringLiteral(":/icons/fluent")));
+  QCOMPARE(paths.at(3), QStringLiteral(":/icons/fluent"));
+  QCOMPARE(paths.last(), QStringLiteral(":/icons/legacy"));
 
-  //  Unknown pack falls back to default paths; active pack stays "default"
+  //  Unknown pack falls back to fluent paths; active pack stays "fluent"
   //  (reset in init), so paths and dim params agree here.
   IconProvider::setSearchPaths(IconProvider::searchPathsFor(QStringLiteral("no-such-pack")));
   const QString sendPath = IconProvider::resolvedPath(IconId::Send);
-  QVERIFY(sendPath.endsWith(QStringLiteral("action.send.png")));
+  QVERIFY(sendPath.endsWith(QStringLiteral("action.send.svg")));
   QVERIFY(!IconProvider::icon(IconId::Send).isNull());
 }
 
@@ -217,7 +220,9 @@ void TstIconProvider::userWinsOverBuiltin() {
   pm.fill(Qt::green);
   QVERIFY(pm.save(dir.filePath(QStringLiteral("action.send.png")), "PNG"));
 
-  IconProvider::setSearchPaths({dir.path(), QStringLiteral(":/icons/default")});
+  QStringList paths{dir.path()};
+  paths.append(IconProvider::defaultSearchPaths());
+  IconProvider::setSearchPaths(paths);
   QCOMPARE(IconProvider::resolvedPath(IconId::Send), dir.filePath(QStringLiteral("action.send.png")));
   QVERIFY(!IconProvider::icon(IconId::Send).isNull());
 }
@@ -303,7 +308,7 @@ void TstIconProvider::disabledCacheSeparatesSizeAndState() {
 
 void TstIconProvider::disabledCoversOnAndFallbackPacks() {
   //  Real pack.json plumbing: fluent resolves an svg, unknown pack falls back
-  //  to default; both dim uniformly by the active pack.
+  //  to fluent; both dim uniformly by the active pack.
   IconProvider::setPack(QStringLiteral("fluent"));
   const QIcon fluent = IconProvider::icon(IconId::Send);
   QVERIFY(!fluent.pixmap(QSize(16, 16), QIcon::Normal).isNull());
@@ -348,13 +353,13 @@ void TstIconProvider::disabledKeepsAspectOnHiDpi() {
   QVERIFY(alphaSum(disabled) > 0 && alphaSum(disabled) < alphaSum(normal));
 }
 
-void TstIconProvider::disabledOptOutForDefault() {
+void TstIconProvider::disabledOptOutForLegacy() {
   //  Disabled equals Normal when dimming is off.
   QVERIFY(!IconProvider::parseDisabledValue(QJsonValue(false)).enabled);
   QVERIFY(IconProvider::parseDisabledValue(QJsonValue(true)).enabled);
   QVERIFY(IconProvider::parseDisabledValue(QJsonValue()).enabled);
 
-  IconProvider::setPack(QStringLiteral("default"));
+  IconProvider::setPack(QStringLiteral("legacy"));
   const QIcon icon = IconProvider::icon(IconId::Send);
   QVERIFY(!icon.isNull());
   const QPixmap normal = icon.pixmap(QSize(16, 16), QIcon::Normal);

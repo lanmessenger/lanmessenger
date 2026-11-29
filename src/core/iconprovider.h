@@ -78,7 +78,7 @@ public:
   static void setPack(const QString& pack);
   static void clearCache();
   static QStringList defaultSearchPaths();
-  //  Builtin pack ids from :/icons/*/pack.json (default first, rest sorted).
+  //  Builtin pack ids from :/icons/*/pack.json (fluent first, rest sorted).
   static QStringList availablePacks();
   static QString displayNameFor(const QString& pack);
   static QStringList searchPathsFor(const QString& pack);

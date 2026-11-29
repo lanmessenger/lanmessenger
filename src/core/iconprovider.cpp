@@ -36,7 +36,7 @@ QStringList& searchPathsStorage() {
 }
 
 QString& activePackStorage() {
-  static QString pack = QStringLiteral("default");
+  static QString pack = QStringLiteral("fluent");
   return pack;
 }
 
@@ -235,7 +235,11 @@ DisabledParams IconProvider::parseDisabledValue(const QJsonValue& disabled) {
 }
 
 QStringList IconProvider::defaultSearchPaths() {
-  return QStringList(QStringLiteral(":/icons/default"));
+  //  Same mode-split order as other packs; missing variant dirs are filtered
+  //  by existence. Legacy PNGs stay last: a no-qsvg deploy still resolves.
+  const QString mode = Helper::systemIsDark() ? QStringLiteral("dark") : QStringLiteral("light");
+  const QString base = QStringLiteral(":/icons/fluent");
+  return QStringList{base + QLatin1Char('/') + mode, base, QStringLiteral(":/icons/legacy")};
 }
 
 QStringList IconProvider::availablePacks() {
@@ -247,9 +251,9 @@ QStringList IconProvider::availablePacks() {
       continue;
     packs.append(dir);
   }
-  packs.removeAll(QStringLiteral("default"));
+  packs.removeAll(QStringLiteral("fluent"));
   packs.sort(Qt::CaseInsensitive);
-  packs.prepend(QStringLiteral("default"));
+  packs.prepend(QStringLiteral("fluent"));
   return packs;
 }
 
@@ -270,13 +274,15 @@ QString IconProvider::displayNameFor(const QString& pack) {
 }
 
 QStringList IconProvider::searchPathsFor(const QString& pack) {
-  if(pack.isEmpty() || pack == QStringLiteral("default"))
+  if(pack.isEmpty() || pack == QStringLiteral("fluent"))
     return defaultSearchPaths();
   //  Icons follow the system palette, not Appearance Mode; the variant
   //  suffix is optional and filtered by existence.
   const QString mode = Helper::systemIsDark() ? QStringLiteral("dark") : QStringLiteral("light");
   const QString base = QStringLiteral(":/icons/") + pack;
-  return QStringList{base + QLatin1Char('/') + mode, base, QStringLiteral(":/icons/default")};
+  QStringList paths{base + QLatin1Char('/') + mode, base};
+  paths.append(defaultSearchPaths());
+  return paths;
 }
 
 void IconProvider::setSearchPaths(const QStringList& paths) {
@@ -297,7 +303,7 @@ void IconProvider::setPack(const QString& pack) {
 void IconProvider::resetSearchPaths() {
   QMutexLocker locker(&cacheMutex());
   searchPathsStorage() = defaultSearchPaths();
-  activePackStorage() = QStringLiteral("default");
+  activePackStorage() = QStringLiteral("fluent");
   iconCache().clear();
   ++cacheGenerationStorage();
 }

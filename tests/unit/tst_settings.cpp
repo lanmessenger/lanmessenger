@@ -82,7 +82,7 @@ void TstSettings::iconPackMissingKeepsDefault() {
   settings.clear();
   QVERIFY(settings.loadFromConfig(src));
   QCOMPARE(settings.value(IDS_ICONPACK, IDS_ICONPACK_VAL).toString(),
-           QStringLiteral("default"));
+           QStringLiteral("fluent"));
 }
 
 QTEST_MAIN(TstSettings)

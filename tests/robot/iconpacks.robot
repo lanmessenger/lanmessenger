@@ -1,6 +1,6 @@
 *** Settings ***
 Documentation     Icon-pack window shots: the real app restarted under each
-...               icon pack (default, papirus, papirus-color, fluent), one
+...               icon pack (fluent, legacy, papirus, papirus-color, wincolor), one
 ...               self-chat open, deterministic window placement, Main + Chat
 ...               widget shots plus a whole-desktop capture per pack.
 ...               Shots are saved, never compared (clocks, fonts and native
@@ -20,7 +20,7 @@ Suite Teardown    Reset Iconpack Stand
 
 *** Keywords ***
 Reset Iconpack Stand
-    [Documentation]    Close the app and reseed the default config (no pack):
+    [Documentation]    Close the app and reseed the fluent config (no pack):
     ...    Seed App Config rewrites the ini, so the leftover
     ...    Appearance/IconPack of the last pack does not leak into later
     ...    suites sharing this HOME. The live Windows store needs a
@@ -35,7 +35,7 @@ Clear Live Iconpack
     ...    store (%APPDATA%/LAN Messenger/LAN Messenger.ini): /config=
     ...    imports land there, and reseeding the HOME file does not touch
     ...    it. Only the pack key goes, identity (User/Name) stays, so
-    ...    later suites sharing APPDATA start from the default pack.
+    ...    later suites sharing APPDATA start from the fluent pack.
     ...    No-op off Windows (APPDATA unset) and when the file is absent.
     ...    Same dual-ini precedent as Seed Storage Path In
     ...    (files.loopback.robot).
@@ -72,9 +72,13 @@ Capture Pack Shots
 
 
 *** Test Cases ***
-Default Pack Shots
+Fluent Pack Shots
+    [Documentation]    Default: SVG pack, Fluent icons (light/dark baked + shared root).
+    Capture Pack Shots    fluent
+
+Legacy Pack Shots
     [Documentation]    Baseline: PNG/ICO pack, needs no SVG plugin.
-    Capture Pack Shots    default
+    Capture Pack Shots    legacy
 
 Papirus Pack Shots
     [Documentation]    SVG pack, monochrome (light/dark baked per theme).
@@ -84,6 +88,6 @@ Papirus Color Pack Shots
     [Documentation]    SVG pack, full-color upstream artwork.
     Capture Pack Shots    papirus-color
 
-Fluent Pack Shots
-    [Documentation]    SVG pack, Fluent icons (light/dark baked + shared root).
-    Capture Pack Shots    fluent
+Wincolor Pack Shots
+    [Documentation]    SVG pack, Windows system-color icons (light/dark).
+    Capture Pack Shots    wincolor
