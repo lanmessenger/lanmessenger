@@ -542,6 +542,10 @@ void lmcChatRoomWindow::btnSave_clicked(void) {
   }
 }
 
+void lmcChatRoomWindow::btnHistory_clicked(void) {
+  emit showHistory();
+}
+
 void lmcChatRoomWindow::btnSend_clicked(void) {
   sendMessage();
 }
@@ -648,6 +652,17 @@ void lmcChatRoomWindow::createToolBar(void) {
                                            IconProvider::icon(IconId::Save), QKeySequence::Save);
   pSaveAction->setEnabled(false);
 
+  QWidget* pSpacer = new QWidget(pToolBar);
+  pSpacer->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
+  pToolBar->addWidget(pSpacer);
+
+  pHistoryAction = ActionHelper::createAction(pToolBar, "&History", this, &lmcChatRoomWindow::btnHistory_clicked,
+                                              IconProvider::icon(IconId::History),
+                                              QKeySequence(Qt::CTRL | Qt::Key_H));
+  //  Public chat is never saved to history (see stop()), so the button
+  //  is only meaningful for group conversations.
+  pHistoryAction->setVisible(groupMode);
+
   ui.contactsBar->setMovable(false);
   ui.contactsBar->setFloatable(false);
   ui.contactsBar->setContextMenuPolicy(Qt::PreventContextMenu);
@@ -673,6 +688,8 @@ void lmcChatRoomWindow::setUIText(void) {
   userInfoAction->setText(tr("Get &Information"));
   pSaveAction->setText(tr("&Save As..."));
   pSaveAction->setToolTip(tr("Save this conversation"));
+  pHistoryAction->setText(tr("&History"));
+  pHistoryAction->setToolTip(tr("View History"));
   ui.btnSend->setText(tr("Send"));
   ui.btnSend->setToolTip(tr("Send message"));
   pFontAction->setText(tr("Change Font..."));

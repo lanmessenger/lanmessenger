@@ -51,6 +51,7 @@ signals:
   void messageSent(MessageType type, QString* lpszUserId, XmlMessage* pMessage);
   void chatStarting(QString* lpszUserId);
   void contactsAdding(QStringList* excludeList);
+  void showHistory(void);
   void closed(QString* lpszThreadId);
 
 protected:
@@ -65,6 +66,7 @@ private slots:
   void btnFont_clicked(void);
   void btnFontColor_clicked(void);
   void btnSave_clicked(void);
+  void btnHistory_clicked(void);
   void btnSend_clicked(void);
   void emojiAction_triggered(void);
   void addContactAction_triggered(void);
@@ -105,6 +107,7 @@ private:
   QAction* pFontColorAction;
   lmcToolButton* pbtnEmoji;
   QAction* pSaveAction;
+  QAction* pHistoryAction;
   QMenu* pEmojiMenu;
   EmojiPickerAction* pEmojiAction;
   QAction* addContactAction;

@@ -969,6 +969,7 @@ void lmcCore::createChatRoomWindow(QString* lpszThreadId) {
   connect(pChatRoomWindow, &lmcChatRoomWindow::messageSent, this, &lmcCore::sendMessage);
   connect(pChatRoomWindow, &lmcChatRoomWindow::contactsAdding, this, &lmcCore::addContacts);
   connect(pChatRoomWindow, &lmcChatRoomWindow::chatStarting, this, &lmcCore::startChat);
+  connect(pChatRoomWindow, &lmcChatRoomWindow::showHistory, this, &lmcCore::showHistory);
   connect(pChatRoomWindow, &lmcChatRoomWindow::closed, this, &lmcCore::chatRoomWindow_closed);
   pChatRoomWindow->init(pLocalUser, pMessaging->isConnected(), *lpszThreadId);
 }
