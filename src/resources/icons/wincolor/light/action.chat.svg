@@ -1,0 +1,4 @@
+<svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="chat1on1_16_l_a" x1="6" y1="1" x2="15" y2="11" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#2899F5"/><stop offset="100%" stop-color="#464775"/></linearGradient></defs><circle cx="5" cy="5" r="2.8" fill="#6264A7"/>
+                <path d="M1 13C1 10.5 2.8 8.8 5 8.8C7.2 8.8 9 10.5 9 13" fill="#6264A7"/>
+                <rect x="7" y="2" width="8" height="6.5" rx="1.8" fill="url(#chat1on1_16_l_a)"/>
+                <path d="M8.5 8.5L7 10.5L10.5 8.5" fill="#464775"/></svg>

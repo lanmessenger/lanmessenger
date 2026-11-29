@@ -1,0 +1,5 @@
+<svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="publicchat_16_l_a" x1="1" y1="1" x2="15" y2="15" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#3CE0F5"/><stop offset="100%" stop-color="#0078D4"/></linearGradient></defs><circle cx="7.5" cy="7.5" r="6.5" fill="url(#publicchat_16_l_a)"/>
+                <ellipse cx="7.5" cy="7.5" rx="3" ry="6.5" stroke="#FFFFFF" stroke-width="1" opacity="0.85"/>
+                <path d="M1 7.5H14" stroke="#FFFFFF" stroke-width="1" opacity="0.85"/>
+                <rect x="8.5" y="8.5" width="6.5" height="5.5" rx="1.5" fill="#FFC83D"/>
+                <path d="M9.5 14L8.5 15.5L11 14" fill="#EAA300"/></svg>

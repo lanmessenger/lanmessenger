@@ -1,0 +1,4 @@
+<svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="emoji_16_l_a" cx="35%" cy="30%" r="70%"><stop offset="0%" stop-color="#FFC83D"/><stop offset="100%" stop-color="#EAA300"/></radialGradient></defs><circle cx="8" cy="8" r="7" fill="url(#emoji_16_l_a)"/>
+                <circle cx="5.6" cy="6.2" r="1.1" fill="#323130"/>
+                <circle cx="10.4" cy="6.2" r="1.1" fill="#323130"/>
+                <path d="M5 9.8C5.8 11.8 7.8 12.5 8 12.5C8.2 12.5 10.2 11.8 11 9.8" stroke="#323130" stroke-width="1.4" stroke-linecap="round"/></svg>

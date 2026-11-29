@@ -1,0 +1,3 @@
+<svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="help_16_l_a" x1="1" y1="1" x2="15" y2="15" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#3CE0F5"/><stop offset="100%" stop-color="#0078D4"/></linearGradient></defs><circle cx="8" cy="8" r="7" fill="url(#help_16_l_a)"/>
+                <path d="M6 5.8C6 4.6 6.8 3.8 8 3.8C9.2 3.8 10 4.6 10 5.6C10 6.6 9.2 7.1 8.5 7.6C8 7.9 8 8.4 8 9.2" stroke="#FFFFFF" stroke-width="1.5" stroke-linecap="round"/>
+                <circle cx="8" cy="11.8" r="0.9" fill="#FFFFFF"/></svg>

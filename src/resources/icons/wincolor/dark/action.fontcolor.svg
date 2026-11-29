@@ -1,0 +1,2 @@
+<svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="textcolor_16_d_bar" x1="1" y1="12" x2="15" y2="15" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#FF7B72"/><stop offset="50%" stop-color="#FFD359"/><stop offset="100%" stop-color="#00B7C3"/></linearGradient></defs><path d="M8 1L4 11H6.2L7.2 8.5H10.8L11.8 11H14L10 1H8ZM8 3.5L9.8 7.3H8.2L8 3.5Z" fill="#4CC2FF"/>
+                <rect x="1" y="12.5" width="14" height="2.5" rx="1.2" fill="url(#textcolor_16_d_bar)"/></svg>

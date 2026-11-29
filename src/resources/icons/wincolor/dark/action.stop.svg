@@ -1,0 +1,2 @@
+<svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="cancel_16_d_a" x1="1" y1="1" x2="15" y2="15" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#FF7B72"/><stop offset="100%" stop-color="#E81123"/></linearGradient></defs><circle cx="8" cy="8" r="7" fill="url(#cancel_16_d_a)"/>
+                <path d="M5 5L11 11M11 5L5 11" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round"/></svg>

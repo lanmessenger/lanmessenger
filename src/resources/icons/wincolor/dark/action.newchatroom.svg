@@ -1,0 +1,5 @@
+<svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="groupchat_16_d_a" x1="1" y1="3" x2="11" y2="14" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#4CC2FF"/><stop offset="100%" stop-color="#0078D4"/></linearGradient></defs><circle cx="5.5" cy="4.8" r="2.4" fill="url(#groupchat_16_d_a)"/>
+                <circle cx="10.8" cy="5.8" r="2" fill="#8E9BFF"/>
+                <path d="M1 13C1 10.6 3 9 5.5 9C8 9 10 10.6 10 13" fill="url(#groupchat_16_d_a)"/>
+                <circle cx="12" cy="11.5" r="3" fill="#6CCB5F"/>
+                <path d="M12 10V13M10.5 11.5H13.5" stroke="#FFFFFF" stroke-width="1.2" stroke-linecap="round"/></svg>

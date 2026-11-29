@@ -1,0 +1,6 @@
+<svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="broadcast_16_l_cone" x1="4" y1="3" x2="12" y2="13" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#FFC83D"/><stop offset="100%" stop-color="#F7630C"/></linearGradient>
+                <linearGradient id="broadcast_16_l_body" x1="1" y1="5" x2="4" y2="11" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#2899F5"/><stop offset="100%" stop-color="#0078D4"/></linearGradient></defs><path d="M3.5 10V13.2C3.5 13.8 4 14.2 4.6 14.2H5C5.6 14.2 6 13.8 6 13.2V10" fill="#605E5C"/>
+                <path d="M1 5.8C1 5.2 1.5 4.8 2.2 4.8H4.2V11.2H2.2C1.5 11.2 1 10.8 1 10.2V5.8Z" fill="url(#broadcast_16_l_body)"/>
+                <path d="M4.2 5.5L11.5 2V14L4.2 10.5V5.5Z" fill="url(#broadcast_16_l_cone)"/>
+                <ellipse cx="11.5" cy="8" rx="1.2" ry="5.8" fill="#FFC83D"/>
+                <path d="M13 5.5C14.3 6.6 14.8 7.3 14.8 8C14.8 8.7 14.3 9.4 13 10.5" stroke="#2899F5" stroke-width="1.5" stroke-linecap="round"/></svg>
