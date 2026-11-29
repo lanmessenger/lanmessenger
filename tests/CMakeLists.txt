@@ -133,7 +133,7 @@ lmc_add_unit_test(chatdnd unit/tst_chatdnd.cpp ../src/resource.qrc)
 set_tests_properties(chatdnd PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 
 # IconProvider resolver (builtin pack + temp-dir priority), offscreen.
-lmc_add_unit_test(iconprovider unit/tst_iconprovider.cpp ../src/resource.qrc)
+lmc_add_unit_test(iconprovider unit/tst_iconprovider.cpp ../src/resource.qrc unit/system-pack.qrc)
 set_tests_properties(iconprovider PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 
 # TCP handshake parser (avatar/file-transfer regression: long ids, splits).

@@ -1,0 +1,5 @@
+<RCC>
+    <qresource prefix="/icons/system">
+        <file alias="pack.json">../../docs/examples/system-pack.json</file>
+    </qresource>
+</RCC>

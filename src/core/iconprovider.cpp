@@ -5,8 +5,10 @@
 #include <QDir>
 #include <QFile>
 #include <QHash>
+#include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QJsonValue>
 #include <QMutex>
 #include <QMutexLocker>
 #include <QPixmap>
@@ -166,6 +168,37 @@ DisabledParams disabledParamsForPack(const QString& pack) {
   return params;
 }
 
+QHash<QString, QStringList> themeIconsForPack(const QString& pack) {
+  static QHash<QString, QHash<QString, QStringList>> cache;
+  static QMutex mutex;
+  QMutexLocker locker(&mutex);
+  auto it = cache.constFind(pack);
+  if(it != cache.constEnd())
+    return it.value();
+
+  QHash<QString, QStringList> map;
+  QFile f(QStringLiteral(":/icons/") + pack + QStringLiteral("/pack.json"));
+  if(f.open(QIODevice::ReadOnly)) {
+    const QJsonObject themeIcons =
+      QJsonDocument::fromJson(f.readAll()).object().value(QStringLiteral("themeIcons")).toObject();
+    for(auto jt = themeIcons.constBegin(); jt != themeIcons.constEnd(); ++jt) {
+      QStringList names;
+      if(jt.value().isArray()) {
+        for(const QJsonValue& v : jt.value().toArray())
+          if(v.isString() && !v.toString().trimmed().isEmpty())
+            names.append(v.toString().trimmed());
+      } else if(jt.value().isString() && !jt.value().toString().trimmed().isEmpty()) {
+        names.append(jt.value().toString().trimmed());
+      }
+      if(!names.isEmpty())
+        map.insert(jt.key(), names);
+    }
+  }
+
+  cache.insert(pack, map);
+  return map;
+}
+
 bool iconCandidateIsLoadable(const QIcon& icon) {
   if(icon.isNull())
     return false;
@@ -280,11 +313,28 @@ QString IconProvider::resolvedPath(IconId id) {
   if(name.isEmpty())
     return QString();
 
+  for(const QString& themeName : themeIconNames(id)) {
+    if(QIcon::hasThemeIcon(themeName))
+      return QStringLiteral("theme:") + themeName;
+  }
+
   QMutexLocker locker(&cacheMutex());
   const QStringList paths = searchPathsStorage();
   locker.unlock();
 
   return candidatePathsFor(name, paths).value(0);
+}
+
+QStringList IconProvider::themeIconNames(IconId id) {
+  const QString name = idToString(id);
+  if(name.isEmpty())
+    return QStringList();
+
+  QMutexLocker locker(&cacheMutex());
+  const QString pack = activePackStorage();
+  locker.unlock();
+
+  return themeIconsForPack(pack).value(name);
 }
 
 QIcon IconProvider::icon(IconId id) {
@@ -311,8 +361,23 @@ QIcon IconProvider::icon(IconId id) {
   //  File IO stays outside cacheMutex(); params have their own cache.
   const DisabledParams params = disabledParamsForPack(pack);
 
-  //  First loadable wins.
+  //  System theme first, bundled files below.
   const QString name = earlyName;
+  for(const QString& themeName : themeIconsForPack(pack).value(name)) {
+    if(!QIcon::hasThemeIcon(themeName))
+      continue;
+    const QIcon themed = QIcon::fromTheme(themeName);
+    if(iconCandidateIsLoadable(themed)) {
+      const QIcon out = params.enabled ? QIcon(new DimIconEngine(themed, params)) : themed;
+      QMutexLocker cacheLocker(&cacheMutex());
+      //  Paths may have changed mid-load; don't poison a fresh cache.
+      if(generation == cacheGenerationStorage())
+        iconCache().insert(id, out);
+      return out;
+    }
+  }
+
+  //  First loadable wins.
   const QStringList candidates = candidatePathsFor(name, paths);
   for(const QString& candidate : candidates) {
     const QIcon loaded(candidate);

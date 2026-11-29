@@ -18,6 +18,8 @@ private slots:
   void builtinResolves();
   void packsScan();
   void packDisplayNames();
+  void systemPackThemeIcons();
+  void systemPackThemeHit();
   void unknownPackFallsBackToDefault();
   void svgExistenceOrderWinsOverPng();
   void brokenSvgFallsBackToPng();
@@ -61,6 +63,9 @@ void TstIconProvider::packsScan() {
   QVERIFY(packs.contains(QStringLiteral("default")));
   QVERIFY(packs.contains(QStringLiteral("papirus")));
   QVERIFY(packs.contains(QStringLiteral("papirus-color")));
+  //  "system" is a test-only fixture (system-pack.qrc maps docs/examples/),
+  //  not shipped in src/resource.qrc.
+  QVERIFY(packs.contains(QStringLiteral("system")));
   QCOMPARE(packs.first(), QStringLiteral("default"));
 }
 
@@ -68,7 +73,89 @@ void TstIconProvider::packDisplayNames() {
   QCOMPARE(IconProvider::displayNameFor(QStringLiteral("default")), QStringLiteral("Default"));
   QCOMPARE(IconProvider::displayNameFor(QStringLiteral("papirus")), QStringLiteral("Papirus"));
   QCOMPARE(IconProvider::displayNameFor(QStringLiteral("papirus-color")), QStringLiteral("Papirus Color"));
+  QCOMPARE(IconProvider::displayNameFor(QStringLiteral("system")), QStringLiteral("System theme"));
   QCOMPARE(IconProvider::displayNameFor(QStringLiteral("foo-bar_baz")), QStringLiteral("Foo bar baz"));
+}
+
+void TstIconProvider::systemPackThemeIcons() {
+  QVERIFY(IconProvider::themeIconNames(IconId::Send).isEmpty());
+
+  IconProvider::setPack(QStringLiteral("system"));
+  QCOMPARE(IconProvider::themeIconNames(IconId::Send), QStringList(QStringLiteral("mail-send-symbolic")));
+  QCOMPARE(IconProvider::themeIconNames(IconId::OpenChat),
+           QStringList(QStringLiteral("chat-symbolic")));
+  QCOMPARE(IconProvider::themeIconNames(IconId::SettingsHotkey),
+           QStringList(QStringLiteral("preferences-desktop-keyboard-symbolic")));
+
+  const IconId mapped[] = {IconId::Send, IconId::Save, IconId::History, IconId::Transfer,
+                           IconId::Refresh, IconId::Close, IconId::Stop, IconId::Folder, IconId::SendFile,
+                           IconId::SendFolder, IconId::Font, IconId::FontColor, IconId::Smiley, IconId::Play,
+                           IconId::Info, IconId::Question, IconId::Web, IconId::ShowMainWindow, IconId::Tools,
+                           IconId::OpenChat, IconId::OpenPublicChat, IconId::NewPrivateChat, IconId::Broadcast,
+                           IconId::AddContact, IconId::SettingsGeneral, IconId::SettingsAccount, IconId::SettingsMessage,
+                           IconId::SettingsHistory, IconId::SettingsAlert, IconId::SettingsNetwork,
+                           IconId::SettingsTransfer, IconId::SettingsTheme, IconId::SettingsHotkey};
+  QCOMPARE(sizeof(mapped) / sizeof(mapped[0]), size_t(33));
+  for(IconId id : mapped)
+    QVERIFY2(!IconProvider::themeIconNames(id).isEmpty(), "unmapped action/settings id");
+
+  const IconId bundled[] = {IconId::StatusOnline, IconId::StatusAway, IconId::StatusBusy,
+                            IconId::StatusNoDisturb, IconId::StatusOffline, IconId::WindowOnline, IconId::WindowAway,
+                            IconId::WindowBusy, IconId::WindowNoDisturb, IconId::WindowOffline};
+  for(IconId id : bundled)
+    QVERIFY2(IconProvider::themeIconNames(id).isEmpty(), "status/window must stay bundled");
+
+  //  Headless-safe: theme hit or default fallback, both loadable.
+  const QString sendPath = IconProvider::resolvedPath(IconId::Send);
+  QVERIFY(sendPath.startsWith(QStringLiteral("theme:")) ||
+          sendPath.endsWith(QStringLiteral("action.send.png")));
+  QVERIFY(!IconProvider::icon(IconId::Send).isNull());
+  const QString statusPath = IconProvider::resolvedPath(IconId::StatusOnline);
+  QVERIFY(statusPath.endsWith(QStringLiteral("status.online.png")));
+}
+
+namespace {
+
+struct IconThemeGuard {
+  QStringList paths = QIcon::themeSearchPaths();
+  QString name = QIcon::themeName();
+  ~IconThemeGuard() {
+    QIcon::setThemeName(name);
+    QIcon::setThemeSearchPaths(paths);
+  }
+};
+
+} // namespace
+
+void TstIconProvider::systemPackThemeHit() {
+  //  Hermetic theme with a single icon; the rest must fall back.
+  const IconThemeGuard guard;
+  QTemporaryDir dir;
+  QVERIFY(dir.isValid());
+  const QString themeRoot = dir.path() + QStringLiteral("/LmcTestTheme");
+  QVERIFY(QDir().mkpath(themeRoot + QStringLiteral("/16x16/actions")));
+  QFile index(themeRoot + QStringLiteral("/index.theme"));
+  QVERIFY(index.open(QIODevice::WriteOnly));
+  index.write("[Icon Theme]\nName=LmcTestTheme\nDirectories=16x16/actions\n\n"
+              "[16x16/actions]\nSize=16\nType=Fixed\n");
+  index.close();
+  QFile svg(themeRoot + QStringLiteral("/16x16/actions/mail-send-symbolic.svg"));
+  QVERIFY(svg.open(QIODevice::WriteOnly));
+  svg.write("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16\" "
+            "height=\"16\"><rect width=\"16\" height=\"16\" fill=\"red\"/></svg>");
+  svg.close();
+
+  QIcon::setThemeSearchPaths({dir.path()});
+  QIcon::setThemeName(QStringLiteral("LmcTestTheme"));
+  QVERIFY(QIcon::hasThemeIcon(QStringLiteral("mail-send-symbolic")));
+  QVERIFY(!QIcon::hasThemeIcon(QStringLiteral("address-book-new-symbolic")));
+
+  IconProvider::setPack(QStringLiteral("system"));
+  QCOMPARE(IconProvider::resolvedPath(IconId::Send), QStringLiteral("theme:mail-send-symbolic"));
+  QVERIFY(!IconProvider::icon(IconId::Send).pixmap(QSize(16, 16)).isNull());
+  QVERIFY(IconProvider::resolvedPath(IconId::AddContact).endsWith(QStringLiteral("action.addcontact.png")));
+  QVERIFY(!IconProvider::icon(IconId::AddContact).isNull());
+  QVERIFY(IconProvider::resolvedPath(IconId::StatusOnline).endsWith(QStringLiteral("status.online.png")));
 }
 
 void TstIconProvider::unknownPackFallsBackToDefault() {

@@ -82,6 +82,9 @@ public:
   static QStringList availablePacks();
   static QString displayNameFor(const QString& pack);
   static QStringList searchPathsFor(const QString& pack);
+  //  Empty when the pack declares no "themeIcons". No shipped pack uses it;
+  //  docs/examples/system-pack.json is the reference mapping (test-only fixture).
+  static QStringList themeIconNames(IconId id);
   static DisabledParams parseDisabledParams(const QJsonObject& disabled);
   static DisabledParams parseDisabledValue(const QJsonValue& disabled);
 };
