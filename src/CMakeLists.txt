@@ -193,6 +193,19 @@ if(LMC_USE_NOTIFICATION_PORTAL)
     target_sources(lmc_core PRIVATE gui/main/trayportal.cpp gui/main/trayportal.h)
 endif()
 
+# FHS layout for Linux sandboxes (flatpak): install straight into
+# bindir/datadir so packagers need no post-install rearrangement.
+# OFF keeps the historical flat staging layout for all existing packagers.
+# Note: with ON, package-local stages a bin/share tree instead of the flat
+# release/ payload that setup/linux packaging expects.
+option(LMC_USE_FHS_LAYOUT "Install into GNUInstallDirs layout (Flatpak)" OFF)
+if(LMC_USE_FHS_LAYOUT)
+    if(NOT (UNIX AND NOT APPLE))
+        message(FATAL_ERROR "LMC_USE_FHS_LAYOUT is Linux-only")
+    endif()
+    include(GNUInstallDirs)
+endif()
+
 if(WIN32)
     # GetUserNameW(...) in Helper::getLogonName (shared.cpp)
     target_link_libraries(lmc_core PUBLIC advapi32)
@@ -449,22 +462,48 @@ else()
     set(LMC_LAYOUT_LICENSE COPYING)
 endif()
 
+# Overrides the Linux branch above (other platforms reject the flag);
+# otherwise data sits beside the binary, exactly as before.
+if(LMC_USE_FHS_LAYOUT)
+    set(LMC_LAYOUT_BIN_DIR "${CMAKE_INSTALL_BINDIR}")
+    set(LMC_LAYOUT_DATA_DIR "${CMAKE_INSTALL_DATADIR}/lmc")
+else()
+    set(LMC_LAYOUT_DATA_DIR "${LMC_LAYOUT_BIN_DIR}")
+endif()
+
 if(APPLE)
     install(TARGETS lmc BUNDLE DESTINATION .)
 else()
-    install(TARGETS lmc RUNTIME DESTINATION .)
+    install(TARGETS lmc RUNTIME DESTINATION "${LMC_LAYOUT_BIN_DIR}")
 endif()
 
-install(FILES ${LMC_RUNTIME_DIR}/lmc.rcc DESTINATION "${LMC_LAYOUT_BIN_DIR}")
+install(FILES ${LMC_RUNTIME_DIR}/lmc.rcc DESTINATION "${LMC_LAYOUT_DATA_DIR}")
 # The app's own lang/*.qm (lrelease) plus Qt's lang/system/*.qm (copied at
 # configure time from the Qt used for the build).
-install(DIRECTORY ${LMC_RUNTIME_DIR}/lang/ DESTINATION "${LMC_LAYOUT_BIN_DIR}/lang"
+install(DIRECTORY ${LMC_RUNTIME_DIR}/lang/ DESTINATION "${LMC_LAYOUT_DATA_DIR}/lang"
         FILES_MATCHING PATTERN "*.qm")
 # Notification sounds. Chat themes ship embedded (:/themes) + user dir,
 # not staged here.
-install(DIRECTORY ${LMC_RES_DIR}/sounds DESTINATION "${LMC_LAYOUT_BIN_DIR}")
-install(FILES ${LMC_RES_DIR}/text/license.txt DESTINATION "${LMC_LAYOUT_BIN_DIR}"
+install(DIRECTORY ${LMC_RES_DIR}/sounds DESTINATION "${LMC_LAYOUT_DATA_DIR}")
+install(FILES ${LMC_RES_DIR}/text/license.txt DESTINATION "${LMC_LAYOUT_DATA_DIR}"
         RENAME ${LMC_LAYOUT_LICENSE})
+
+if(LMC_USE_FHS_LAYOUT)
+    # App metadata straight into datadir: packagers need no post-install step.
+    set(_lmc_app_id "io.github.lanmessenger.lmc")
+    install(FILES "${CMAKE_SOURCE_DIR}/setup/linux/package/usr/share/applications/${_lmc_app_id}.desktop"
+            DESTINATION "${CMAKE_INSTALL_DATADIR}/applications")
+    install(FILES "${CMAKE_SOURCE_DIR}/setup/linux/package/usr/share/metainfo/${_lmc_app_id}.metainfo.xml"
+            DESTINATION "${CMAKE_INSTALL_DATADIR}/metainfo")
+    foreach(_lmc_icon_size IN ITEMS 16 22 24 32 36 48 256)
+        install(FILES "${CMAKE_SOURCE_DIR}/setup/linux/package/usr/share/icons/hicolor/${_lmc_icon_size}x${_lmc_icon_size}/apps/${_lmc_app_id}.png"
+                DESTINATION "${CMAKE_INSTALL_DATADIR}/icons/hicolor/${_lmc_icon_size}x${_lmc_icon_size}/apps")
+    endforeach()
+    install(FILES "${CMAKE_SOURCE_DIR}/setup/linux/package/usr/share/pixmaps/${_lmc_app_id}.xpm"
+            DESTINATION "${CMAKE_INSTALL_DATADIR}/pixmaps")
+    unset(_lmc_app_id)
+    unset(_lmc_icon_size)
+endif()
 
 if(WIN32)
     # OpenSSL DLLs from the openssl/bin redistributable.
