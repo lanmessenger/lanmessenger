@@ -1,10 +1,13 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <component type="desktop-application">
   <id>io.github.lanmessenger.lmc</id>
-  <name>LAN Messenger</name>
-  <summary>Send and receive instant messages over a local network</summary>
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>GPL-3.0-or-later</project_license>
+  <name>LAN Messenger</name>
+  <developer id="io.github.lanmessenger">
+    <name>LAN Messenger</name>
+  </developer>  
+  <summary>Send and receive instant messages over a local network</summary>
   <description>
     <p>
       LAN Messenger is an instant messaging application for communication
@@ -13,6 +16,12 @@
   </description>
   <launchable type="desktop-id">io.github.lanmessenger.lmc.desktop</launchable>
   <url type="homepage">https://lanmessenger.github.io/</url>
+  <url type="bugtracker">https://github.com/lanmessenger/lanmessenger/issues</url>
+  <url type="vcs-browser">https://github.com/lanmessenger/lanmessenger</url>
+  <url type="help">https://lanmessenger.github.io/docs/</url>
+  <provides>
+    <binary>lmc</binary>
+  </provides>
   <screenshots>
     <screenshot type="default">
       <image>https://lanmessenger.github.io/images/screenshots/linux-chat.png</image>
@@ -43,14 +52,4 @@
       </description>
     </release>
   </releases>
-  <developer id="io.github.lanmessenger">
-    <name>LAN Messenger</name>
-  </developer>
-  <categories>
-    <category>Network</category>
-    <category>InstantMessaging</category>
-  </categories>
-  <provides>
-    <binary>lmc</binary>
-  </provides>
 </component>
