@@ -180,6 +180,19 @@ if(UNIX)
     target_link_libraries(lmc_core PUBLIC Qt6::Multimedia)
 endif()
 
+# Portal transport for tray bubbles (flatpak only;
+# OFF keeps QtDBus out of regular builds).
+option(LMC_USE_NOTIFICATION_PORTAL "Send tray bubbles via xdg-desktop-portal" OFF)
+if(LMC_USE_NOTIFICATION_PORTAL)
+    if(NOT (UNIX AND NOT APPLE))
+        message(FATAL_ERROR "LMC_USE_NOTIFICATION_PORTAL is Linux-only")
+    endif()
+    find_package(Qt6 6.2 REQUIRED COMPONENTS DBus)
+    target_link_libraries(lmc_core PRIVATE Qt6::DBus)
+    target_compile_definitions(lmc_core PRIVATE LMC_USE_NOTIFICATION_PORTAL)
+    target_sources(lmc_core PRIVATE gui/main/trayportal.cpp gui/main/trayportal.h)
+endif()
+
 if(WIN32)
     # GetUserNameW(...) in Helper::getLogonName (shared.cpp)
     target_link_libraries(lmc_core PUBLIC advapi32)

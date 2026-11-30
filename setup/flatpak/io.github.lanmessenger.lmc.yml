@@ -11,7 +11,6 @@ finish-args:
   - --socket=pulseaudio
   - --device=dri
   - --talk-name=org.kde.StatusNotifierWatcher
-  - --talk-name=org.freedesktop.Notifications
   - --filesystem=xdg-documents
   - --filesystem=xdg-download
 cleanup:
@@ -27,6 +26,7 @@ modules:
       - -DCMAKE_BUILD_TYPE=Release
       - -DLMC_VERSION=@VERSION@
       - -DLMC_BUILD_LMM=OFF
+      - -DLMC_USE_NOTIFICATION_PORTAL=ON
     sources:
       - type: git
         url: https://github.com/lanmessenger/lanmessenger.git

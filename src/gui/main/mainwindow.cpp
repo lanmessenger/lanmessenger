@@ -33,6 +33,10 @@
 #include "messaging/xmlmessage.h"
 #include "gui/widgets/actionhelper.h"
 #include "gui/widgets/imagepickeraction.h"
+#ifdef LMC_USE_NOTIFICATION_PORTAL
+#include <QPointer>
+#include "gui/main/trayportal.h"
+#endif
 #include "gui/chat/chatmessageview.h"
 #include "storage/historystore.h"
 
@@ -161,6 +165,9 @@ void lmcMainWindow::stop(void) {
   pSettings->endArray();
 
   pTrayIcon->hide();
+#ifdef LMC_USE_NOTIFICATION_PORTAL
+  lmcWithdrawPortalNotification();
+#endif
 
   //	delete all temp files from cache
   QDir cacheDir(StdLocation::cacheDir());
@@ -343,6 +350,17 @@ void lmcMainWindow::showTrayMessage(TrayMessageType type, QString szMessage, QSt
   if(szTitle.isNull())
     szTitle = lmcStrings::appName();
 
+#ifdef LMC_USE_NOTIFICATION_PORTAL
+  QString portalPriority;
+  switch(icon) {
+  case TMI_Warning:
+  case TMI_Error:
+    portalPriority = QStringLiteral("urgent");
+    break;
+  default:
+    break;
+  }
+#else
   QSystemTrayIcon::MessageIcon trayIcon = QSystemTrayIcon::Information;
   switch(icon) {
   case TMI_Info:
@@ -357,10 +375,15 @@ void lmcMainWindow::showTrayMessage(TrayMessageType type, QString szMessage, QSt
   default:
     break;
   }
+#endif
 
   if(showMsg) {
     lastTrayMessageType = type;
+#ifdef LMC_USE_NOTIFICATION_PORTAL
+    lmcSendPortalNotification(szTitle, szMessage, portalPriority);
+#else
     pTrayIcon->showMessage(szTitle, szMessage, trayIcon);
+#endif
   }
 }
 
@@ -788,6 +811,12 @@ void lmcMainWindow::createTrayIcon(void) {
   connect(pTrayIcon, &QSystemTrayIcon::activated,
           this, &lmcMainWindow::trayIcon_activated);
   connect(pTrayIcon, &QSystemTrayIcon::messageClicked, this, &lmcMainWindow::trayMessage_clicked);
+#ifdef LMC_USE_NOTIFICATION_PORTAL
+  lmcSetPortalActivationHandler([guard = QPointer<lmcMainWindow>(this)]() {
+    if(guard)
+      guard->trayMessage_clicked();
+  });
+#endif
 }
 
 void lmcMainWindow::createStatusMenu(void) {
