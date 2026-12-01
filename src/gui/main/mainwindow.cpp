@@ -25,6 +25,7 @@
 #include <QCloseEvent>
 #include <QtGlobal>
 #include "core/iconprovider.h"
+#include "core/flatpak.h"
 #include "core/lmccategories.h"
 #include "core/shared.h"
 #include "core/settings.h"
@@ -766,6 +767,7 @@ void lmcMainWindow::createMainMenu(void) {
                                             IconProvider::icon(IconId::Web));
   updateAction = ActionHelper::createAction(pHelpMenu, "Check for &Updates", this,
                                             &lmcMainWindow::updateAction_triggered);
+  updateAction->setVisible(!lmc::isFlatpak());
   aboutAction = ActionHelper::createAction(pHelpMenu, "&About", this, &lmcMainWindow::trayAboutAction_triggered,
                                            IconProvider::icon(IconId::Info));
 

@@ -2,11 +2,11 @@
 // Copyright (c) 2026 LAN Messenger.
 #include "singleinstance.h"
 
+#include "core/flatpak.h"
 #include "core/lmccategories.h"
 #include <QDeadlineTimer>
 #include <QDir>
 #include <QCryptographicHash>
-#include <QFile>
 #include <QLocalServer>
 #include <QLocalSocket>
 #include <QStandardPaths>
@@ -19,12 +19,6 @@
 #endif
 
 namespace {
-
-bool inFlatpakSandbox() {
-  // No caching: the test binary toggles FLATPAK_ID per test.
-  return QFile::exists(QStringLiteral("/.flatpak-info")) ||
-         qEnvironmentVariableIsSet("FLATPAK_ID");
-}
 
 // Sandbox-shared, persistent IPC dir. Each `flatpak run` gets a private
 // /tmp, so tempPath() cannot host the lock/socket; $HOME (and the XDG
@@ -73,7 +67,7 @@ QString userTag() {
 
 SingleInstance::SingleInstance(const QString& appId, QObject* parent)
     : QObject(parent),
-      inFlatpak_(inFlatpakSandbox()),
+      inFlatpak_(lmc::isFlatpak()),
       socketName_(socketNameFor(appId)),
       serverPath_(serverPathFor(socketName_)),
       lockFile_(lockFileFor(socketName_)) {

@@ -92,6 +92,7 @@ add_library(lmc_core STATIC
     core/iconprovider.h
     network/datagram.h
     core/definitions.h
+    core/flatpak.h
     storage/historystore.h
     gui/files/filemodelview.h
     gui/main/helpwindow.h
