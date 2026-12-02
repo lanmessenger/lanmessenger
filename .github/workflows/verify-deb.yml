@@ -92,7 +92,16 @@ jobs:
       - name: Validate AppStream metadata
         run: |
           set -euo pipefail
-          appstreamcli validate --no-net /usr/share/metainfo/io.github.lanmessenger.lmc.metainfo.xml
+          f=/usr/share/metainfo/io.github.lanmessenger.lmc.metainfo.xml
+          if [ "${{ matrix.runs-on }}" = "ubuntu-22.04" ]; then
+            # appstream 0.15 (22.04) is old: vcs-browser + developer fail as W/I, catch errors only.
+            command -v appstreamcli >/dev/null
+            out=$(appstreamcli validate --no-color --no-net "$f" 2>&1 || true)
+            echo "$out"
+            ! echo "$out" | grep -q '^E:'
+          else
+            appstreamcli validate --no-net "$f"
+          fi
 
       # One shared X server for the smoke steps below: steps of a job share
       # the runner, so Xvfb started here outlives this step. DISPLAY/USER/
