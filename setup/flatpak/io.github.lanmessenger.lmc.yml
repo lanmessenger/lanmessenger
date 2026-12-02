@@ -13,17 +13,11 @@ finish-args:
   - --talk-name=org.kde.StatusNotifierWatcher
   - --filesystem=xdg-documents
   - --filesystem=xdg-download
-cleanup:
-  - /include
-  - /lib/pkgconfig
-  - /share/man
-  - '*.la'
-  - '*.a'
 modules:
   - name: lmc
     buildsystem: cmake-ninja
     config-opts:
-      - -DCMAKE_BUILD_TYPE=Release
+      - -DCMAKE_BUILD_TYPE=RelWithDebInfo
       - -DLMC_VERSION=@VERSION@
       - -DLMC_BUILD_LMM=OFF
       - -DLMC_USE_NOTIFICATION_PORTAL=ON
