@@ -553,7 +553,7 @@ bool lmcMessaging::updateFolderTransfer(FileMode folderMode, FileOp folderOp, QS
           pMessage->addData(XN_FILEPATH, folderPath);
           pMessage->removeData(XN_FILENAME);
           pMessage->addData(XN_FILENAME, folderName);
-          QDir(StdLocation::fileStorageDir()).mkdir(folderName);
+          QDir().mkpath(folderPath);
           xmlMessage = pMessage->clone();
           emit messageReceived(MT_Folder, lpszUserId, &xmlMessage);
         }

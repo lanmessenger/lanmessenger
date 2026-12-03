@@ -26,8 +26,8 @@ Start Mock Stand
     ...    the caller's job: each suite needs its own peer set, and Reset
     ...    Event Cursor only makes sense after the setup chatter.
     ...    ${home} must live under ${TEMPDIR}, never under ${OUTPUT_DIR}:
-    ...    the workers store received files below their HOME (Documents /
-    ...    Received Files), and everything under OUTPUT_DIR is uploaded as
+    ...    the workers store received files below their HOME (Downloads /
+    ...    LAN Messenger), and everything under OUTPUT_DIR is uploaded as
     ...    CI artifacts — a home under OUTPUT_DIR leaks test payloads
     ...    (e.g. the files.robot bins, up to 32MB) into robot-results-*.
     ...    The dir is wiped on start: full and --rerunfailed runs share

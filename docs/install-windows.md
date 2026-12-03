@@ -18,8 +18,9 @@ Windows 10 and 11 (64-bit) are supported.
    right away.
 
 The installer creates Start menu shortcuts (for all users), registers
-the uninstaller, applies the start-at-login setting, and creates the
-`Received Files` folder in your Documents. If a previous version is
+the uninstaller and applies the start-at-login setting. The
+`LAN Messenger` folder in your Downloads is created on first received
+file. If a previous version is
 already installed, the installer asks to remove it first — settings
 and history are kept.
 

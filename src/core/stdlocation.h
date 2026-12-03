@@ -14,7 +14,7 @@
 
 #define SL_TRANSFERHISTORY "transfers.lst"
 #define SL_HISTORYDB "lanmessenger.db"
-#define SL_FILESTORAGEDIR "Received Files"
+#define SL_FILESTORAGEDIR "LAN Messenger"
 #define SL_CACHEDIR "cache"
 #define SL_RESOURCE "lmc.rcc"
 #define SL_LANGDIR "lang"
@@ -78,11 +78,19 @@ public:
   static QString fileStorageDir(void) {
     lmcSettings settings;
 
-    QString path = QDir::toNativeSeparators(QStandardPaths::writableLocation(
-                                              QStandardPaths::DocumentsLocation) +
-                                            "/" SL_FILESTORAGEDIR);
-    path = settings.value(IDS_FILESTORAGEPATH, path).toString();
-    return path;
+    const QString custom = settings.value(IDS_FILESTORAGEPATH).toString();
+    if(!custom.isEmpty())
+      return custom;
+    // DownloadLocation can be empty on minimal setups without XDG user-dirs:
+    // fall back to Documents, then to home, never to the filesystem root.
+    QString base = QStandardPaths::writableLocation(QStandardPaths::DownloadLocation);
+    if(base.isEmpty())
+      base = QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation);
+    if(base.isEmpty())
+      base = QDir::homePath();
+    if(base.isEmpty())
+      return QString();
+    return QDir::toNativeSeparators(base + "/" SL_FILESTORAGEDIR);
   }
 
   static QString cacheDir(void) {

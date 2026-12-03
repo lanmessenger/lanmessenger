@@ -170,9 +170,6 @@ Section
   ;CreateDirectory "${AppDataDir}\themes"
   CreateDirectory "${AppDataDir}\logs"
   
-  ;Create directory in user's Documents folder storing received files
-  CreateDirectory "$DOCUMENTS\Received Files"
-  
   ;Create uninstaller
   SetOutPath $INSTDIR
   WriteUninstaller "$INSTDIR\${Uninstaller}"
@@ -260,8 +257,6 @@ Section "Uninstall"
   DetailPrint "Removing files and folders"
   ;Delete settings and history files if selected by user
   ExecWait "$INSTDIR\${AppExec} $DeleteHistory $DeleteSettings /silent /unsync /quit"
-
-  RMDir "$DOCUMENTS\Received Files"
   
   RMDir /r "${AppDataDir}\cache"
   RMDir /r "${AppDataDir}\themes"

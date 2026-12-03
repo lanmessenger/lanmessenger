@@ -191,7 +191,7 @@ empty.
 | `AutoFile` | bool, `false` | Accept incoming files automatically. |
 | `AutoShow` | bool, `true` | Open the transfer window automatically on activity. |
 | `FileTop` | bool, `false` | `true` shows newest transfers at the top, `false` at the bottom. |
-| `StoragePath` | path, empty | Download directory. Empty means `Received Files` inside the Documents folder. |
+| `StoragePath` | path, empty | Download directory. Empty means `LAN Messenger` inside the Downloads folder. |
 
 ## Appearance
 

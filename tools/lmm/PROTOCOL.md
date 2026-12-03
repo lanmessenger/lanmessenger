@@ -75,7 +75,7 @@ Malformed lines get `{"id": 0, "ok": false, "error": "invalid json"}`.
 | `peer.remove` | `{peer}` | `{removed: true}` (sends Depart first) |
 | `msg.send` | `{from, to, text}` | `{from, to, sent: true}`. `to` = peer handle or visible `userId`. `text`: 1–8192 chars. `sent: true` means accepted for delivery, NOT delivered — watch `events.poll` for `message.received` / `message.failed`. |
 | `file.send` | `{from, to, path}` | `{from, to, fileName, fileSize, sent: true}`. `to` = peer handle or visible `userId`. `path`: absolute readable file (max 256MB). Only `normal` files; folders/avatars are out of scope. `sent: true` = request accepted, NOT delivered — watch for `file.request` on the receiver, then `file.accept`, then `file.completed` on both sides. |
-| `file.accept` | `{peer, fileId}` | `{peer, fileId, accepted: true}`. `peer` = receiving worker, `fileId` from its `file.request`. Stores into the worker's own Received Files dir; the storage `path` lands in `file.completed`. |
+| `file.accept` | `{peer, fileId}` | `{peer, fileId, accepted: true}`. `peer` = receiving worker, `fileId` from its `file.request`. Stores into the worker's own LAN Messenger dir; the storage `path` lands in `file.completed`. |
 | `file.decline` | `{peer, fileId}` | `{peer, fileId, declined: true}`. |
 | `events.poll` | `{since?, peer?}` | `{events: [...], next}` — events with `seq > since` (default 0). Pass `next` back as `since`; `next` is the highest returned `seq` (0 when empty), so no event is ever skipped between polls. |
 | `shutdown` | — | `{stopping: true}`, daemon exits after reply flush (≈200ms), peers send Depart. |

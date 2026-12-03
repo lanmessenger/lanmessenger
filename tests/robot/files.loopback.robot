@@ -26,7 +26,7 @@ Documentation     File send/receive over the loopback self-peer, single
 ...               Requires the usual AutoShow seed (see common.resource)
 ...               plus FileTransfer/StoragePath, which the Suite Setup seeds
 ...               itself into ~/.config/lmc/lmc.ini (default
-...               ~/Documents/Received Files is XDG-fragile in CI).
+...               ~/Downloads/LAN Messenger is XDG-fragile in CI).
 Resource          common.resource
 Library           OperatingSystem
 Library           String

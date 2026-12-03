@@ -7,7 +7,7 @@ Documentation     File size sweep app -> mock over the real network stack.
 ...               through the GUI (same toolbar "Send A File..." + QFileDialog
 ...               path as files.loopback.robot); the mock accepts via a single
 ...               RPC (no Tab-anchor navigation) and stores into its own
-...               Received Files dir. Proof is byte equality: sent file vs
+...               LAN Messenger dir. Proof is byte equality: sent file vs
 ...               the path reported in the mock's file.completed event.
 ...               Before the FileSender flush fix the large rows fail: the mock
 ...               emits file.failed with a short file instead of
