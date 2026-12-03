@@ -11,8 +11,6 @@ finish-args:
   - --socket=pulseaudio
   - --device=dri
   - --talk-name=org.kde.StatusNotifierWatcher
-  - --filesystem=xdg-documents
-  - --filesystem=xdg-download
 modules:
   - name: lmc
     buildsystem: cmake-ninja

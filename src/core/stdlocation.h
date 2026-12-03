@@ -10,6 +10,7 @@
 #include <QDesktopServices>
 #include <QDateTime>
 #include <QStandardPaths>
+#include "flatpak.h"
 #include "settings.h"
 
 #define SL_TRANSFERHISTORY "transfers.lst"
@@ -81,9 +82,15 @@ public:
     const QString custom = settings.value(IDS_FILESTORAGEPATH).toString();
     if(!custom.isEmpty())
       return custom;
+    // Flatpak: app-private data dir (no static permissions needed).
+    // Elsewhere: Downloads, then Documents, then home.
     // DownloadLocation can be empty on minimal setups without XDG user-dirs:
-    // fall back to Documents, then to home, never to the filesystem root.
-    QString base = QStandardPaths::writableLocation(QStandardPaths::DownloadLocation);
+    // fall back down the chain, never to the filesystem root.
+    QString base;
+    if(lmc::isFlatpak())
+      base = QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation);
+    else
+      base = QStandardPaths::writableLocation(QStandardPaths::DownloadLocation);
     if(base.isEmpty())
       base = QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation);
     if(base.isEmpty())
