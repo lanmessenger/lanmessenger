@@ -21,8 +21,6 @@
 #include "gui/widgets/infobar.h"
 #include "gui/chat/emojipicker.h"
 #include "gui/chat/emojipickeraction.h"
-#include "gui/chat/emojihighlighter.h"
-#include "gui/chat/chathelper.h"
 
 namespace {
 
@@ -100,9 +98,6 @@ void lmcBroadcastWindow::init(bool connected) {
   setUIText();
 
   applyFontSize();
-  //  Composer stays base-only; emoji runs are painted by the highlighter.
-  emojiHighlighter = new EmojiHighlighter(ui.txtMessage->document());
-  emojiHighlighter->setBaseFamily(ui.txtMessage->font().family());
   ui.txtMessage->setFocus();
 }
 
@@ -205,13 +200,7 @@ void lmcBroadcastWindow::fontAction_triggered(QAction* action) {
 }
 
 void lmcBroadcastWindow::applyFontSize(void) {
-  const qreal size = composerPointSize();
-  QFont font = ui.txtMessage->font();
-  font.setPointSizeF(size);
-  ui.txtMessage->setFont(font);
-  QTextCharFormat format;
-  format.setFontPointSize(size);
-  ChatHelper::mergeFormatOverDocument(ui.txtMessage, format);
+  ui.txtMessage->setComposerPointSize(composerPointSize());
 }
 
 QString lmcBroadcastWindow::fontSizeName(int size) const {

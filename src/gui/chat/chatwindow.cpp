@@ -38,7 +38,6 @@
 #include "gui/widgets/subcontrols.h"
 #include "gui/chat/emojipicker.h"
 #include "gui/chat/emojipickeraction.h"
-#include "gui/chat/emojihighlighter.h"
 #include "gui/chat/chathelper.h"
 #include "gui/widgets/actionhelper.h"
 #include "gui/widgets/infobar.h"
@@ -148,9 +147,7 @@ void lmcChatWindow::init(User* pLocalUser, User* pRemoteUser, bool connected) {
 
   setUIText();
 
-  //  Highlighter owns the emoji runs; the widget font stays base-only.
-  emojiHighlighter = new EmojiHighlighter(ui.txtMessage->document());
-  setMessageFont(font);
+  ui.txtMessage->setComposerBaseFont(font);
   ChatHelper::applyComposerColor(ui.txtMessage, messageColor);
   ui.txtMessage->setFocus();
 
@@ -522,10 +519,10 @@ void lmcChatWindow::handleFileDrop(const QMimeData* pMime) {
 void lmcChatWindow::btnFont_clicked(void) {
   bool ok;
   QFont font = ui.txtMessage->font();
-  font.setPointSize(ui.txtMessage->fontPointSize());
+  font.setPointSizeF(ui.txtMessage->fontPointSize());
   QFont newFont = QFontDialog::getFont(&ok, font, this, tr("Select Font"));
   if(ok) {
-    setMessageFont(newFont);
+    ui.txtMessage->setComposerBaseFont(newFont);
     messageFontSet = true;
   }
 }
@@ -725,7 +722,7 @@ void lmcChatWindow::sendMessage(void) {
     QString szMessage(ui.txtMessage->toPlainText());
 
     QFont font = ui.txtMessage->font();
-    font.setPointSize(ui.txtMessage->fontPointSize());
+    font.setPointSizeF(ui.txtMessage->fontPointSize());
 
     MessageType type = groupMode ? MT_GroupMessage : MT_Message;
     XmlMessage xmlMessage;
@@ -754,7 +751,7 @@ void lmcChatWindow::sendMessage(void) {
     if(messageFontSet || messageColorSet) {
       QFont defaultFont = QApplication::font();
       defaultFont.fromString(pSettings->value(IDS_FONT, IDS_FONT_VAL).toString());
-      setMessageFont(defaultFont);
+      ui.txtMessage->setComposerBaseFont(defaultFont);
       messageFontSet = false;
       messageColor = QApplication::palette().text().color();
       messageColor.setNamedColor(pSettings->value(IDS_COLOR, IDS_COLOR_VAL).toString());
@@ -859,26 +856,6 @@ QString lmcChatWindow::getWindowTitle(void) {
   title.append(" - ");
   title.append(tr("Conversation"));
   return title;
-}
-
-void lmcChatWindow::setMessageFont(QFont& font) {
-  QStringList baseFamilies;
-  if(!font.family().isEmpty())
-    baseFamilies.append(font.family());
-  QFont baseFont = font;
-  if(!baseFamilies.isEmpty())
-    baseFont.setFamilies(baseFamilies);
-  ui.txtMessage->setFont(baseFont);
-  if(baseFamilies.isEmpty())
-    ChatHelper::clearFamiliesOverDocument(ui.txtMessage);
-  QTextCharFormat format;
-  if(!baseFamilies.isEmpty())
-    format.setFontFamilies(baseFamilies);
-  if(baseFont.pointSize() > 0)
-    format.setFontPointSize(baseFont.pointSize());
-  ChatHelper::mergeFormatOverDocument(ui.txtMessage, format);
-  if(emojiHighlighter)
-    emojiHighlighter->setBaseFamily(baseFamilies.value(0));
 }
 
 void lmcChatWindow::setChatState(ChatState newChatState) {

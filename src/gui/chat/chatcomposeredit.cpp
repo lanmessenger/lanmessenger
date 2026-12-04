@@ -3,12 +3,56 @@
 #include "gui/chat/chatcomposeredit.h"
 
 #include <QMimeData>
+#include <QTextCharFormat>
 #include <QTextDocument>
+
+#include "gui/chat/chathelper.h"
+#include "gui/chat/emojihighlighter.h"
 
 ChatComposerEdit::ChatComposerEdit(QWidget* parent)
     : QTextEdit(parent) {
   //  The .ui files set this too; keep it here for code-built widgets.
   setAcceptRichText(false);
+  highlighter = new EmojiHighlighter(document());
+  highlighter->setBaseFamily(font().family());
+}
+
+void ChatComposerEdit::setComposerBaseFont(const QFont& font) {
+  QStringList baseFamilies;
+  if(!font.family().isEmpty())
+    baseFamilies.append(font.family());
+  QFont baseFont = font;
+  if(!baseFamilies.isEmpty())
+    baseFont.setFamilies(baseFamilies);
+  setFont(baseFont);
+  if(baseFamilies.isEmpty())
+    ChatHelper::clearFamiliesOverDocument(this);
+  QTextCharFormat format;
+  if(!baseFamilies.isEmpty())
+    format.setFontFamilies(baseFamilies);
+  if(baseFont.pointSizeF() > 0)
+    format.setFontPointSize(baseFont.pointSizeF());
+  ChatHelper::mergeFormatOverDocument(this, format);
+  //  Empty document has no fragments to merge: carry the format for future input too.
+  mergeCurrentCharFormat(format);
+  if(highlighter)
+    highlighter->setBaseFamily(baseFamilies.value(0));
+}
+
+void ChatComposerEdit::setComposerPointSize(qreal pointSize) {
+  QFont font = this->font();
+  font.setPointSizeF(pointSize);
+  setFont(font);
+  QTextCharFormat format;
+  format.setFontPointSize(pointSize);
+  ChatHelper::mergeFormatOverDocument(this, format);
+  mergeCurrentCharFormat(format);
+}
+
+QString ChatComposerEdit::composerBaseFamily() const {
+  if(highlighter)
+    return highlighter->baseFamily();
+  return QString();
 }
 
 namespace {

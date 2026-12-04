@@ -12,10 +12,14 @@ EmojiHighlighter::EmojiHighlighter(QTextDocument* document)
 }
 
 void EmojiHighlighter::setBaseFamily(const QString& family) {
-  if(baseFamily == family)
+  if(baseFamily_ == family)
     return;
-  baseFamily = family;
+  baseFamily_ = family;
   rehighlight();
+}
+
+QString EmojiHighlighter::baseFamily() const {
+  return baseFamily_;
 }
 
 void EmojiHighlighter::highlightBlock(const QString& text) {
@@ -25,7 +29,7 @@ void EmojiHighlighter::highlightBlock(const QString& text) {
   //  Emoji-first, base last: color when the color font is installed,
   //  monochrome instead of tofu when it is not. Empty base keeps
   //  emoji-only spans, same as RowHtmlBuilder/wrapEmojiRuns.
-  emojiFormat.setFontFamilies(ChatHelper::emojiFamiliesWithBase(baseFamily));
+  emojiFormat.setFontFamilies(ChatHelper::emojiFamiliesWithBase(baseFamily_));
   int pos = 0;
   while(pos < text.length()) {
     int run = ChatHelper::emojiRunLength(text, pos);

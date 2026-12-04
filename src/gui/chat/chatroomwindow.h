@@ -17,7 +17,6 @@ class ChatMessageView;
 class lmcSoundPlayer;
 class lmcToolButton;
 class EmojiPickerAction;
-class EmojiHighlighter;
 class QMenu;
 class QAction;
 class QTreeWidgetItem;
@@ -83,7 +82,6 @@ private:
   void appendMessageLog(MessageType type, QString* lpszUserId, QString* lpszUserName, XmlMessage* pMessage);
   void showStatus(int flag, bool add);
   QString getWindowTitle(void);
-  void setMessageFont(QFont& font);
   void updateStatusImage(QTreeWidgetItem* pItem, QString* lpszStatus);
   QTreeWidgetItem* getUserItem(QString* lpszUserId);
   QTreeWidgetItem* getGroupItem(QString* lpszGroupId);
@@ -120,7 +118,6 @@ private:
   QColor messageColor;
   bool messageColorSet = false;
   bool messageFontSet = false;
-  EmojiHighlighter* emojiHighlighter = nullptr;
   bool dataSaved;
   bool windowLoaded;
 };

@@ -18,7 +18,6 @@ class ChatMessageView;
 class lmcSoundPlayer;
 class lmcToolButton;
 class EmojiPickerAction;
-class EmojiHighlighter;
 class QMenu;
 class QAction;
 class QToolBar;
@@ -94,7 +93,6 @@ private:
   void updateFileMessage(FileMode mode, FileOp op, QString fileId);
   void showStatus(int flag, bool add);
   QString getWindowTitle(void);
-  void setMessageFont(QFont& font);
   void setChatState(ChatState newChatState);
   bool fileDropAccepted(const QMimeData* pMime) const;
   bool fileDropHint(const QMimeData* pMime) const;
@@ -133,8 +131,6 @@ private:
   QColor messageColor;
   bool messageColorSet = false;
   bool messageFontSet = false;
-  //  Paints emoji runs in the color font. Created in init().
-  EmojiHighlighter* emojiHighlighter = nullptr;
   ChatState chatState;
   qint64 keyStroke;
   qint64 snapKeyStroke;

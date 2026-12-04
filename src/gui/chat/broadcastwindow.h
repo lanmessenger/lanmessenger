@@ -15,7 +15,6 @@ class QToolBar;
 class QToolButton;
 class lmcToolButton;
 class EmojiPickerAction;
-class EmojiHighlighter;
 class QMenu;
 class QAction;
 class QActionGroup;
@@ -81,8 +80,6 @@ private:
   EmojiPickerAction* pEmojiAction;
   int composerSizeVal;
   int nEmoji = -1;
-  //  Created in init(); broadcast has no setMessageFont.
-  EmojiHighlighter* emojiHighlighter = nullptr;
   bool bConnected;
   int infoFlag;
   bool sendKeyMod;

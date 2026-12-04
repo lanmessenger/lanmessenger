@@ -17,7 +17,6 @@
 #include "gui/chat/chatcomposeredit.h"
 #include "gui/chat/chatroomwindow.h"
 #include "gui/chat/chatwindow.h"
-#include "gui/chat/emojihighlighter.h"
 #include "messaging/xmlmessage.h"
 
 namespace {
@@ -115,6 +114,8 @@ private slots:
   void whitespaceOnlyPlainInsertsSpaces();
   void synthesizedTextWithoutFormatIgnored();
   void emojiPasteSurvivesHighlighter();
+  void baseFontSyncsHighlighter();
+  void pointSizeKeepsFamily();
   void allWindowsUseComposer();
 };
 
@@ -309,7 +310,6 @@ void TstChatComposer::whitespaceOnlyPlainInsertsSpaces() {
 
 void TstChatComposer::emojiPasteSurvivesHighlighter() {
   TestComposer edit;
-  EmojiHighlighter highlighter(edit.document());
   setComposerStyle(edit, Qt::red, 14);
 
   QMimeData mime;
@@ -317,6 +317,52 @@ void TstChatComposer::emojiPasteSurvivesHighlighter() {
   edit.insertMime(&mime);
 
   QCOMPARE(edit.toPlainText(), QString::fromUtf8("hi \U0001F600 bye"));
+}
+
+void TstChatComposer::baseFontSyncsHighlighter() {
+  TestComposer edit;
+  QFont font;
+  font.setFamily(QStringLiteral("DejaVu Sans"));
+  font.setPointSize(12);
+  edit.setComposerBaseFont(font);
+
+  QCOMPARE(edit.font().family(), QStringLiteral("DejaVu Sans"));
+  QCOMPARE(edit.composerBaseFamily(), QStringLiteral("DejaVu Sans"));
+  //  Empty document: future typing must carry the family.
+  QVERIFY(edit.currentCharFormat().fontFamilies().toStringList().contains(QStringLiteral("DejaVu Sans")));
+
+  //  Non-empty document: existing content must carry the family.
+  edit.setPlainText(QStringLiteral("ab"));
+  edit.setComposerBaseFont(font);
+  const QVector<FragmentInfo> frags = fragmentsOf(edit);
+  QVERIFY(!frags.isEmpty());
+  for(const FragmentInfo& frag : frags) {
+    QVERIFY(frag.families.contains(QStringLiteral("DejaVu Sans")));
+  }
+}
+
+void TstChatComposer::pointSizeKeepsFamily() {
+  TestComposer edit;
+  QFont font;
+  font.setFamily(QStringLiteral("DejaVu Sans"));
+  font.setPointSize(10);
+  edit.setComposerBaseFont(font);
+  edit.setComposerPointSize(14.0);
+
+  QCOMPARE(edit.font().family(), QStringLiteral("DejaVu Sans"));
+  QCOMPARE(edit.composerBaseFamily(), QStringLiteral("DejaVu Sans"));
+  QCOMPARE(edit.font().pointSizeF(), 14.0);
+  QCOMPARE(edit.currentCharFormat().fontPointSize(), 14.0);
+
+  edit.setPlainText(QStringLiteral("ab"));
+  edit.setComposerBaseFont(font);
+  edit.setComposerPointSize(14.0);
+  const QVector<FragmentInfo> frags = fragmentsOf(edit);
+  QVERIFY(!frags.isEmpty());
+  for(const FragmentInfo& frag : frags) {
+    QCOMPARE(frag.pointSize, 14.0);
+    QVERIFY(frag.families.contains(QStringLiteral("DejaVu Sans")));
+  }
 }
 
 void TstChatComposer::allWindowsUseComposer() {
@@ -341,6 +387,10 @@ void TstChatComposer::allWindowsUseComposer() {
     broadcast.findChild<ChatComposerEdit*>(QStringLiteral("txtMessage"));
   QVERIFY(broadcastComposer != nullptr);
   QVERIFY(!broadcastComposer->acceptRichText());
+
+  QCOMPARE(chatComposer->composerBaseFamily(), chatComposer->font().family());
+  QCOMPARE(roomComposer->composerBaseFamily(), roomComposer->font().family());
+  QCOMPARE(broadcastComposer->composerBaseFamily(), broadcastComposer->font().family());
 }
 
 QTEST_MAIN(TstChatComposer)
