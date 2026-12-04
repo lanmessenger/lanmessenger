@@ -106,8 +106,16 @@ int Helper::compareVersions(const QString& version1, const QString& version2) {
   QStringList v1 = version1.split(".", Qt::SkipEmptyParts);
   QStringList v2 = version2.split(".", Qt::SkipEmptyParts);
 
-  //	Assuming that the version is in x.x.x format, we only need to iterate 3 times
-  for(int index = 0; index < 3; index++) {
+  //	Compare component-wise; missing trailing parts count as 0, so
+  //	1.2 == 1.2.0 and 1.2.3.4 > 1.2.3. Tolerates short/empty/garbage
+  //	(e.g. a captive portal answering instead of the version endpoint).
+  const int count = qMax(v1.size(), v2.size());
+  while(v1.size() < count)
+    v1.append(QStringLiteral("0"));
+  while(v2.size() < count)
+    v2.append(QStringLiteral("0"));
+
+  for(int index = 0; index < count; index++) {
     int comp = v1[index].toInt() - v2[index].toInt();
     if(comp != 0)
       return comp;

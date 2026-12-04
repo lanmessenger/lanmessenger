@@ -41,4 +41,6 @@ private:
 
   QNetworkAccessManager* manager;
   bool active;
+  // Manual redirect hops for the current request (reset per send).
+  int redirectCount;
 };

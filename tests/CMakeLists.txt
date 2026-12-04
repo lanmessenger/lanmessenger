@@ -144,6 +144,10 @@ set_tests_properties(handshake PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen
 lmc_add_unit_test(tcphandshake unit/tst_tcphandshake.cpp)
 set_tests_properties(tcphandshake PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 
+# Helper::compareVersions edge cases, offscreen.
+lmc_add_unit_test(shared unit/tst_shared.cpp)
+set_tests_properties(shared PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+
 # Aggregate for CI: `cmake --build build --target lmc_unit_tests` builds every
 # unit test without listing them in build.yml. This aggregate itself is not
 # part of ALL; the tst_* executables stay in ALL as before. `package-local`
