@@ -52,7 +52,7 @@ clean machines.
 
 ## Installer
 
-To build the installer, run `setup.bat` in the `setup\win32` folder
+To build the installer, run `setup.bat` in the `setup\windows` folder
 (a thin wrapper over `setup.ps1`, PowerShell 5.1+).
 NSIS must be installed first. Usage:
 

@@ -405,7 +405,7 @@ jobs:
         shell: cmd
         run: |
           choco install nsis -y --no-progress
-          cd setup\win32
+          cd setup\windows
           call setup.bat release %PKG_VERSION%
 
       - name: Upload packages
