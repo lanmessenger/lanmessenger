@@ -132,6 +132,11 @@ set_tests_properties(chattextguard PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offsc
 lmc_add_unit_test(chatdnd unit/tst_chatdnd.cpp ../src/resource.qrc)
 set_tests_properties(chatdnd PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 
+# Composer rich-text normalization (paste/drop keep composer style, never
+# foreign spans), offscreen.
+lmc_add_unit_test(chatcomposer unit/tst_chatcomposer.cpp ../src/resource.qrc)
+set_tests_properties(chatcomposer PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+
 # IconProvider resolver (builtin pack + temp-dir priority), offscreen.
 lmc_add_unit_test(iconprovider unit/tst_iconprovider.cpp ../src/resource.qrc unit/system-pack.qrc)
 set_tests_properties(iconprovider PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")

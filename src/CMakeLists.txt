@@ -15,6 +15,7 @@ add_library(lmc_core STATIC
     gui/chat/bubbledelegate.cpp
     gui/chat/anchornavigator.cpp
     gui/chat/bubblegeometry.cpp
+    gui/chat/chatcomposeredit.cpp
     gui/chat/rowhtmlbuilder.cpp
     gui/chat/rowresolver.cpp
     gui/chat/chathelper.cpp
@@ -78,6 +79,7 @@ add_library(lmc_core STATIC
     gui/chat/bubblegeometry.h
     gui/chat/rowhtmlbuilder.h
     gui/chat/rowresolver.h
+    gui/chat/chatcomposeredit.h
     gui/chat/chatdefinitions.h
     gui/chat/chattextguard.h
     gui/chat/chatwindow.h

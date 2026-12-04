@@ -68,7 +68,7 @@
         </widget>
        </item>
        <item>
-        <widget class="QTextEdit" name="txtMessage">
+        <widget class="ChatComposerEdit" name="txtMessage">
          <property name="sizePolicy">
           <sizepolicy hsizetype="Expanding" vsizetype="Expanding">
           </sizepolicy>
@@ -225,6 +225,11 @@
  </widget>
  <layoutdefault spacing="6" margin="11"/>
  <customwidgets>
+  <customwidget>
+   <class>ChatComposerEdit</class>
+   <extends>QTextEdit</extends>
+   <header>gui/chat/chatcomposeredit.h</header>
+  </customwidget>
   <customwidget>
    <class>lmcInfoBar</class>
    <extends>QFrame</extends>
