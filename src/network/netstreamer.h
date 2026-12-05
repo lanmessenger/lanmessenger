@@ -13,6 +13,7 @@
 class QTcpSocket;
 class QTimer;
 class QFile;
+class QBuffer;
 
 /****************************************************************************
 ** Class: FileSender
@@ -24,6 +25,9 @@ class FileSender : public QObject {
 public:
   FileSender(void);
   FileSender(QString szId, QString szLocalId, QString szPeerId, QString szFilePath, QString szFileName, qint64 nFileSize,
+             QString szAddress, int nPort, FileType nType);
+  // Memory source: filePath carries the bare fileName, not a disk path.
+  FileSender(QString szId, QString szLocalId, QString szPeerId, QString szFileName, QByteArray data,
              QString szAddress, int nPort, FileType nType);
   ~FileSender(void);
 
@@ -43,6 +47,7 @@ private slots:
   void readyRead(void);
   void bytesWritten(qint64 bytes);
   void timer_timeout(void);
+  void socketError(QAbstractSocket::SocketError error);
 
 private:
   void sendFile(void);
@@ -56,6 +61,9 @@ private:
   QTcpSocket* socket = nullptr;
   QIODevice* device = nullptr;
   QFile* fileDevice = nullptr;
+  QBuffer* memDevice = nullptr;
+  QByteArray memoryData;
+  bool isMemory = false;
   QByteArray buffer;
   bool active = false;
   bool finishing = false;

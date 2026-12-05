@@ -7,6 +7,8 @@
 #include <QTcpSocket>
 #include <QTimer>
 #include <QFile>
+#include <QBuffer>
+#include <utility>
 #include "core/lmccategories.h"
 #include "netstreamer.h"
 #include "handshake.h"
@@ -34,6 +36,26 @@ FileSender::FileSender(QString szId, QString szLocalId, QString szPeerId, QStrin
   finishing = false;
   mile = fileSize / 36;
   milestone = mile;
+  isMemory = false;
+  type = nType;
+}
+
+FileSender::FileSender(QString szId, QString szLocalId, QString szPeerId, QString szFileName,
+                       QByteArray data, QString szAddress, int nPort, FileType nType) {
+  id = szId;
+  localId = szLocalId;
+  peerId = szPeerId;
+  filePath = szFileName;
+  fileName = szFileName;
+  memoryData = std::move(data);
+  fileSize = memoryData.size();
+  address = szAddress;
+  port = nPort;
+  active = false;
+  finishing = false;
+  mile = fileSize / 36;
+  milestone = mile;
+  isMemory = true;
   type = nType;
 }
 
@@ -42,6 +64,7 @@ FileSender::~FileSender(void) {
     delete device;
     device = nullptr;
     fileDevice = nullptr;
+    memDevice = nullptr;
   }
 }
 
@@ -51,6 +74,7 @@ void FileSender::init(void) {
   connect(socket, &QAbstractSocket::disconnected, this, &FileSender::disconnected);
   connect(socket, &QIODevice::readyRead, this, &FileSender::readyRead);
   connect(socket, &QIODevice::bytesWritten, this, &FileSender::bytesWritten);
+  connect(socket, &QAbstractSocket::errorOccurred, this, &FileSender::socketError);
 
   QHostAddress hostAddress(address);
   socket->connectToHost(hostAddress, port);
@@ -94,6 +118,15 @@ void FileSender::disconnected(void) {
     QString data;
     emit progressUpdated(FM_Send, FO_Error, type, &id, &peerId, &data);
   }
+}
+
+void FileSender::socketError(QAbstractSocket::SocketError error) {
+  if(active || finishing)
+    return;
+  qCWarning(lmcNetTcp(), "File send connection error %d for %s to user %s",
+            static_cast<int>(error), qPrintable(id), qPrintable(peerId));
+  QString data;
+  emit progressUpdated(FM_Send, FO_Error, type, &id, &peerId, &data);
 }
 
 void FileSender::readyRead(void) {
@@ -155,6 +188,7 @@ void FileSender::sendFile(void) {
     device->deleteLater();
     device = nullptr;
     fileDevice = nullptr;
+    memDevice = nullptr;
   }
   if(fileSize == 0) {
     socket->close();
@@ -162,8 +196,13 @@ void FileSender::sendFile(void) {
     emit progressUpdated(FM_Send, FO_Error, type, &id, &peerId, &data);
     return;
   }
-  fileDevice = new QFile(filePath, this);
-  device = fileDevice;
+  if(isMemory) {
+    memDevice = new QBuffer(&memoryData, this);
+    device = memDevice;
+  } else {
+    fileDevice = new QFile(filePath, this);
+    device = fileDevice;
+  }
 
   if(device->open(QIODevice::ReadOnly)) {
     buffer.resize(bufferSize);
@@ -194,6 +233,7 @@ void FileSender::sendFile(void) {
     device->deleteLater();
     device = nullptr;
     fileDevice = nullptr;
+    memDevice = nullptr;
   }
 }
 
@@ -226,6 +266,18 @@ FileReceiver::~FileReceiver(void) {
 }
 
 void FileReceiver::init(QTcpSocket* socket) {
+  if(this->socket && (active || this->socket->state() == QAbstractSocket::ConnectedState)) {
+    qCWarning(lmcNetTcp(), "Duplicate file receive for %s from user %s suppressed",
+              qPrintable(id), qPrintable(peerId));
+    socket->abort();
+    socket->deleteLater();
+    return;
+  }
+  if(this->socket) {
+    disconnect(this->socket, nullptr, this, nullptr);
+    this->socket->deleteLater();
+    this->socket = nullptr;
+  }
   this->socket = socket;
   //	Same as MsgStream::init: server-owned socket dies with the receiver.
   socket->setParent(this);
@@ -327,12 +379,23 @@ void FileReceiver::receiveFile(void) {
   if(!dir.exists())
     dir.mkpath(dir.absolutePath());
 
+  if(file) {
+    if(file->isOpen())
+      file->close();
+    file->deleteLater();
+    file = nullptr;
+  }
   file = new QFile(filePath, this);
 
   if(file->open(QIODevice::WriteOnly)) {
     buffer.resize(bufferSize);
     active = true;
 
+    if(timer) {
+      timer->stop();
+      timer->deleteLater();
+      timer = nullptr;
+    }
     timer = new QTimer(this);
     connect(timer, &QTimer::timeout, this, &FileReceiver::timer_timeout);
     timer->start(PROGRESS_TIMEOUT);

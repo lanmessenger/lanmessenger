@@ -4,6 +4,7 @@
 #include <QTcpServer>
 #include <QTcpSocket>
 #include <QTimer>
+#include <utility>
 #include "core/lmccategories.h"
 #include "core/shared.h"
 #include "core/crypto.h"
@@ -189,6 +190,17 @@ bool lmcTcpNetwork::hasConnectingStream(QString* lpszUserId) {
 
 void lmcTcpNetwork::initSendFile(QString* lpszReceiverId, QString* lpszAddress, QString* lpszData, int nPort) {
   XmlMessage xmlMessage(*lpszData);
+  if(xmlMessage.data(XN_FILEID).isEmpty()) {
+    qCWarning(lmcNetTcp(), "File send with empty id to user %s rejected",
+              qPrintable(*lpszReceiverId));
+    return;
+  }
+  // Live duplicate: in-flight sender owns it; retry after its Complete/Error.
+  if(getSender(xmlMessage.data(XN_FILEID), *lpszReceiverId)) {
+    qCWarning(lmcNetTcp(), "Duplicate file send for %s to user %s suppressed",
+              qPrintable(xmlMessage.data(XN_FILEID)), qPrintable(*lpszReceiverId));
+    return;
+  }
   int type = Helper::indexOf(FileTypeNames, FT_Max, xmlMessage.data(XN_FILETYPE));
 
   int peerPort = nPort > 0 ? nPort : IDS_TCPPORT_LEGACY_VAL;
@@ -198,9 +210,47 @@ void lmcTcpNetwork::initSendFile(QString* lpszReceiverId, QString* lpszAddress, 
 
   FileSender* sender = new FileSender(xmlMessage.data(XN_FILEID), localId, *lpszReceiverId, xmlMessage.data(XN_FILEPATH),
                                       xmlMessage.data(XN_FILENAME), xmlMessage.data(XN_FILESIZE).toLongLong(), *lpszAddress, peerPort, (FileType)type);
+  armSender(sender);
+}
+
+void lmcTcpNetwork::armSender(FileSender* sender) {
   connect(sender, &FileSender::progressUpdated, this, &lmcTcpNetwork::update);
   sendList.prepend(sender);
   sender->init();
+}
+
+void lmcTcpNetwork::initSendMemoryFile(QString* lpszReceiverId, QString* lpszAddress, QString* lpszFileId,
+                                       QString* lpszFileName, QByteArray fileData,
+                                       FileType nType, int nPort) {
+  if(lpszFileId->isEmpty()) {
+    qCWarning(lmcNetTcp(), "Memory file send with empty id to user %s rejected",
+              qPrintable(*lpszReceiverId));
+    return;
+  }
+  // Live duplicate: in-flight sender owns it; retry after its Complete/Error.
+  if(getSender(*lpszFileId, *lpszReceiverId)) {
+    qCWarning(lmcNetTcp(), "Duplicate memory file send for %s to user %s suppressed",
+              qPrintable(*lpszFileId), qPrintable(*lpszReceiverId));
+    return;
+  }
+  if(nType == FT_Folder) {
+    qCWarning(lmcNetTcp(), "Memory file send with folder type rejected for %s",
+              qPrintable(*lpszFileId));
+    return;
+  }
+  if(fileData.isEmpty()) {
+    qCWarning(lmcNetTcp(), "Memory file send with empty payload rejected for %s",
+              qPrintable(*lpszFileId));
+    return;
+  }
+  int peerPort = nPort > 0 ? nPort : IDS_TCPPORT_LEGACY_VAL;
+  qCInfo(lmcNetTcp(), "%s",
+         qPrintable("Sending memory file " + *lpszFileId + " to user " + *lpszReceiverId + " at " +
+                    *lpszAddress + ":" + QString::number(peerPort)));
+
+  FileSender* sender =
+    new FileSender(*lpszFileId, localId, *lpszReceiverId, *lpszFileName, std::move(fileData), *lpszAddress, peerPort, nType);
+  armSender(sender);
 }
 
 void lmcTcpNetwork::initReceiveFile(QString* lpszSenderId, QString* lpszAddress, QString* lpszData) {
@@ -574,12 +624,20 @@ FileReceiver* lmcTcpNetwork::getReceiver(QString id, QString userId) {
 
 void lmcTcpNetwork::removeSender(FileSender* pSender) {
   int index = sendList.indexOf(pSender);
+  if(index < 0) {
+    qCWarning(lmcNetTcp(), "Removing unknown file sender %s", qPrintable(pSender->id));
+    return;
+  }
   FileSender* sender = sendList.takeAt(index);
   sender->deleteLater(); // deleting later is generally safer
 }
 
 void lmcTcpNetwork::removeReceiver(FileReceiver* pReceiver) {
   int index = receiveList.indexOf(pReceiver);
+  if(index < 0) {
+    qCWarning(lmcNetTcp(), "Removing unknown file receiver %s", qPrintable(pReceiver->id));
+    return;
+  }
   FileReceiver* receiver = receiveList.takeAt(index);
   receiver->deleteLater(); // deleting later is generally safer
 }

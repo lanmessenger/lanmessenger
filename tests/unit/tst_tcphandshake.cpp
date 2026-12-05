@@ -8,12 +8,17 @@
 
 #include <QtTest>
 #include <QTcpSocket>
+#include <QTcpServer>
+#include <QFile>
+#include <QFileInfo>
+#include <QPointer>
 #include <QTemporaryDir>
 
 #include "core/crypto.h"
 #include "core/definitions.h"
 #include "messaging/xmlmessage.h"
 #include "network/handshake.h"
+#include "network/netstreamer.h"
 #include "network/tcpnetwork.h"
 
 class TstTcpHandshake : public QObject {
@@ -25,6 +30,12 @@ private slots:
   void splitFileHandshakeGetsStart();
   void garbageRejectedFast();
   void unknownFileRejected();
+  void duplicateMemorySendDialedOnce();
+  void duplicateFileSendDialedOnce();
+  void memorySendDeliversBytes();
+  void retryAfterErrorAllowed();
+  void duplicateHandshakeSecondDropped();
+  void receiverInitReplacesDeadSocket();
   void msgHandshakeGetsReply();
   void peerAbortThenHealthy();
   void silentPeerHitsDeadline();
@@ -131,6 +142,162 @@ void TstTcpHandshake::unknownFileRejected() {
   client->write(
     lmcHandshake::buildFileHandshake(QString(32, QLatin1Char('c')), QStringLiteral("nosuchuser")));
   QVERIFY(waitDisconnected(client, 3000));
+}
+
+void TstTcpHandshake::duplicateMemorySendDialedOnce() {
+  QTcpServer server(this);
+  QVERIFY(server.listen(QHostAddress::LocalHost));
+  QSignalSpy newConnSpy(&server, &QTcpServer::newConnection);
+
+  QString receiverId = QStringLiteral("duppeer");
+  QString address = QStringLiteral("127.0.0.1");
+  QString fileId(32, QLatin1Char('m'));
+  QString fileName = QStringLiteral("screenshot-dup.png");
+  const QByteArray data("png-bytes");
+  const int dupPort = server.serverPort();
+  network->initSendMemoryFile(&receiverId, &address, &fileId, &fileName, data, FT_Normal, dupPort);
+  QVERIFY(newConnSpy.wait(3000));
+  network->initSendMemoryFile(&receiverId, &address, &fileId, &fileName, data, FT_Normal, dupPort);
+  QVERIFY(!newConnSpy.wait(500));
+}
+
+void TstTcpHandshake::duplicateFileSendDialedOnce() {
+  QTemporaryDir dir;
+  QVERIFY(dir.isValid());
+  const QString path = dir.filePath(QStringLiteral("disk-dup.txt"));
+  QFile disk(path);
+  QVERIFY(disk.open(QIODevice::WriteOnly));
+  QVERIFY(disk.write("disk-bytes") > 0);
+  disk.close();
+
+  XmlMessage xml;
+  xml.addData(XN_FILETYPE, FileTypeNames[FT_Normal]);
+  xml.addData(XN_FILEID, QString(32, QLatin1Char('p')));
+  xml.addData(XN_FILEPATH, path);
+  xml.addData(XN_FILENAME, QStringLiteral("disk-dup.txt"));
+  xml.addData(XN_FILESIZE, QString::number(QFileInfo(path).size()));
+  const QString payload = xml.toString();
+
+  QTcpServer server(this);
+  QVERIFY(server.listen(QHostAddress::LocalHost));
+  QSignalSpy newConnSpy(&server, &QTcpServer::newConnection);
+
+  QString receiverId = QStringLiteral("diskpeer");
+  QString address = QStringLiteral("127.0.0.1");
+  const int dupPort = server.serverPort();
+  QString first = payload;
+  QString second = payload;
+  network->initSendFile(&receiverId, &address, &first, dupPort);
+  QVERIFY(newConnSpy.wait(3000));
+  network->initSendFile(&receiverId, &address, &second, dupPort);
+  QVERIFY(!newConnSpy.wait(500));
+}
+
+void TstTcpHandshake::memorySendDeliversBytes() {
+  QTcpServer server(this);
+  QVERIFY(server.listen(QHostAddress::LocalHost));
+  QSignalSpy newConnSpy(&server, &QTcpServer::newConnection);
+
+  QString receiverId = QStringLiteral("mempeer");
+  QString address = QStringLiteral("127.0.0.1");
+  QString fileId(32, QLatin1Char('n'));
+  QString fileName = QStringLiteral("screenshot-live.png");
+  const QByteArray payload("memory-payload-123");
+  network->initSendMemoryFile(&receiverId, &address, &fileId, &fileName, payload, FT_Normal,
+                              server.serverPort());
+  QVERIFY(newConnSpy.wait(3000));
+
+  QTcpSocket* peer = server.nextPendingConnection();
+  QVERIFY(peer != nullptr);
+  peer->setParent(&server);
+  QSignalSpy readySpy(peer, &QIODevice::readyRead);
+  QByteArray handshake;
+  for(int i = 0; i < 30 && handshake.size() < lmcHandshake::FileHandshakeFixedLen; i++) {
+    QVERIFY(readySpy.wait(1000));
+    handshake += peer->readAll();
+  }
+  QVERIFY(handshake.size() >= lmcHandshake::FileHandshakeFixedLen);
+  QVERIFY(handshake.startsWith(QByteArray("FILE") + fileId.toLocal8Bit()));
+  QByteArray received;
+  QObject::connect(peer, &QIODevice::readyRead, peer, [&]() { received += peer->readAll(); });
+  QSignalSpy discSpy(peer, &QTcpSocket::disconnected);
+  peer->write("START");
+  QVERIFY(discSpy.wait(5000));
+  received += peer->readAll();
+  QCOMPARE(received, payload);
+}
+
+void TstTcpHandshake::retryAfterErrorAllowed() {
+  QTcpServer placeholder(this);
+  QVERIFY(placeholder.listen(QHostAddress::LocalHost));
+  const int closedPort = placeholder.serverPort();
+  placeholder.close();
+
+  QString receiverId = QStringLiteral("retrypeer");
+  QString address = QStringLiteral("127.0.0.1");
+  QString fileId(32, QLatin1Char('r'));
+  QString fileName = QStringLiteral("screenshot-retry.png");
+  const QByteArray data("retry-bytes");
+  network->initSendMemoryFile(&receiverId, &address, &fileId, &fileName, data, FT_Normal, closedPort);
+  bool failed = false;
+  QMetaObject::Connection conn = QObject::connect(
+    network, &lmcTcpNetwork::progressReceived, network, [&](QString* user, QString* progress) {
+      XmlMessage msg(*progress);
+      if(user != nullptr && *user == receiverId && msg.data(XN_FILEID) == fileId &&
+         msg.data(XN_FILEOP) == FileOpNames[FO_Error])
+        failed = true;
+    });
+  for(int i = 0; i < 50 && !failed; i++)
+    QTest::qWait(100);
+  QObject::disconnect(conn);
+  QVERIFY(failed);
+
+  QTcpServer server(this);
+  QVERIFY(server.listen(QHostAddress::LocalHost));
+  QSignalSpy newConnSpy(&server, &QTcpServer::newConnection);
+  network->initSendMemoryFile(&receiverId, &address, &fileId, &fileName, data, FT_Normal,
+                              server.serverPort());
+  QVERIFY(newConnSpy.wait(3000));
+}
+
+void TstTcpHandshake::duplicateHandshakeSecondDropped() {
+  QString fileId(32, QLatin1Char('s'));
+  QString userId = QStringLiteral("dupdropuser");
+  registerReceiver(network, fileId, userId);
+
+  QTcpSocket* first = nullptr;
+  connectClient(first);
+  QSignalSpy startSpy(first, &QIODevice::readyRead);
+  first->write(lmcHandshake::buildFileHandshake(fileId, userId));
+  QVERIFY(startSpy.wait(3000));
+  QCOMPARE(first->readAll(), QByteArray("START"));
+
+  QTcpSocket* second = nullptr;
+  connectClient(second);
+  QSignalSpy dropSpy(second, &QAbstractSocket::disconnected);
+  second->write(lmcHandshake::buildFileHandshake(fileId, userId));
+  QVERIFY(dropSpy.wait(3000));
+  QVERIFY(first->state() == QAbstractSocket::ConnectedState);
+  first->disconnectFromHost();
+}
+
+void TstTcpHandshake::receiverInitReplacesDeadSocket() {
+  QTemporaryDir dir;
+  QVERIFY(dir.isValid());
+  FileReceiver receiver(QString(32, QLatin1Char('t')), QStringLiteral("deaduser"),
+                        dir.filePath(QStringLiteral("rcv.bin")), QStringLiteral("rcv.bin"), 10,
+                        QStringLiteral("127.0.0.1"), 1, FT_Normal);
+  QTcpSocket* oldSocket = new QTcpSocket(this);
+  receiver.init(oldSocket);
+  receiver.stop();
+  QPointer<QTcpSocket> weakOld = oldSocket;
+
+  QTcpSocket* newSocket = new QTcpSocket(this);
+  QPointer<QTcpSocket> weakNew = newSocket;
+  receiver.init(newSocket);
+  QVERIFY(!weakNew.isNull());
+  QTest::qWait(100);
+  QVERIFY(weakOld.isNull());
 }
 
 void TstTcpHandshake::msgHandshakeGetsReply() {

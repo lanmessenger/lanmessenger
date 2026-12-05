@@ -41,6 +41,8 @@ public:
   bool hasConnectedStream(QString* lpszReceiverId);
   bool hasConnectingStream(QString* lpszReceiverId);
   void initSendFile(QString* lpszReceiverId, QString* lpszAddress, QString* lpszData, int nPort = 0);
+  void initSendMemoryFile(QString* lpszReceiverId, QString* lpszAddress, QString* lpszFileId, QString* lpszFileName,
+                          QByteArray fileData, FileType nType, int nPort = 0);
   void initReceiveFile(QString* lpszSenderId, QString* lpszAddress, QString* lpszData);
   void fileOperation(FileMode mode, QString* lpszUserId, QString* lpszData);
   void sendWebMessage(QString* lpszUrl, QString* lpszData);

@@ -5,6 +5,7 @@
 #include <QTimer>
 #include <QNetworkAddressEntry>
 #include <QHostAddress>
+#include <utility>
 #include "core/lmccategories.h"
 #include "core/shared.h"
 #include "core/settings.h"
@@ -152,6 +153,13 @@ bool lmcNetwork::hasConnectingStream(QString* lpszReceiverId) {
 
 void lmcNetwork::initSendFile(QString* lpszReceiverId, QString* lpszAddress, QString* lpszData, int nPort) {
   pTcpNetwork->initSendFile(lpszReceiverId, lpszAddress, lpszData, nPort);
+}
+
+void lmcNetwork::initSendMemoryFile(QString* lpszReceiverId, QString* lpszAddress, QString* lpszFileId,
+                                    QString* lpszFileName, QByteArray fileData,
+                                    FileType nType, int nPort) {
+  pTcpNetwork->initSendMemoryFile(lpszReceiverId, lpszAddress, lpszFileId, lpszFileName, std::move(fileData),
+                                  nType, nPort);
 }
 
 void lmcNetwork::initReceiveFile(QString* lpszSenderId, QString* lpszAddress, QString* lpszData) {

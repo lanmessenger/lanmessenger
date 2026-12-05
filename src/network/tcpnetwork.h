@@ -48,6 +48,8 @@ public:
   bool hasConnectedStream(QString* lpszUserId);
   bool hasConnectingStream(QString* lpszUserId);
   void initSendFile(QString* lpszReceiverId, QString* lpszAddress, QString* lpszData, int nPort = 0);
+  void initSendMemoryFile(QString* lpszReceiverId, QString* lpszAddress, QString* lpszFileId, QString* lpszFileName,
+                          QByteArray fileData, FileType nType, int nPort = 0);
   void initReceiveFile(QString* lpszSenderId, QString* lpszAddress, QString* lpszData);
   void fileOperation(FileMode mode, QString* lpszUserId, QString* lpszData);
   void settingsChanged(void);
@@ -72,6 +74,7 @@ private slots:
   void receiveMessage(QString* lpszUserId, QString* lpszAddress, QByteArray& data);
 
 private:
+  void armSender(FileSender* sender);
   void addFileSocket(QString* lpszId, QString* lpszUserId, QTcpSocket* pSocket);
   void addMsgSocket(QString* lpszUserId, QTcpSocket* pSocket);
   void dropIncoming(QString* lpszUserId);
