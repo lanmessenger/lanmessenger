@@ -11,6 +11,7 @@
 #include <QDir>
 #include <QFileInfo>
 #include <QFileIconProvider>
+#include <QTemporaryFile>
 #include <QToolBar>
 #include <QFile>
 #include <QKeyEvent>
@@ -452,15 +453,18 @@ QPixmap lmcTransferWindow::getIcon(QString filePath) {
   QPixmap icon;
 
   if(QFile::exists(filePath))
-    icon = fileIconProvider.icon(fileInfo).pixmap(32, 32);
-  else {
-    QString fileName = fileInfo.fileName();
-    QString path = QDir::temp().absoluteFilePath(fileName);
-    QFile file(path);
-    file.open(QIODevice::WriteOnly);
-    file.close();
-    icon = fileIconProvider.icon(QFileInfo(path)).pixmap(32, 32);
-    QFile::remove(path);
+    return fileIconProvider.icon(fileInfo).pixmap(32, 32);
+
+  const QString suffix = fileInfo.completeSuffix();
+  QTemporaryFile probe(QDir::temp().absoluteFilePath(
+    suffix.isEmpty() ? QStringLiteral("lmc-icon-XXXXXX")
+                     : QStringLiteral("lmc-icon-XXXXXX.") + suffix));
+  probe.setAutoRemove(true);
+  if(probe.open()) {
+    probe.close();
+    icon = fileIconProvider.icon(QFileInfo(probe.fileName())).pixmap(32, 32);
+  } else {
+    icon = fileIconProvider.icon(QFileIconProvider::File).pixmap(32, 32);
   }
 
   return icon;
