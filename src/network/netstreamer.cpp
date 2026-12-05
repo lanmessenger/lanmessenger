@@ -34,13 +34,15 @@ FileSender::FileSender(QString szId, QString szLocalId, QString szPeerId, QStrin
   finishing = false;
   mile = fileSize / 36;
   milestone = mile;
-  file = NULL;
-  socket = NULL;
-  timer = NULL;
   type = nType;
 }
 
 FileSender::~FileSender(void) {
+  if(device) {
+    delete device;
+    device = nullptr;
+    fileDevice = nullptr;
+  }
 }
 
 void FileSender::init(void) {
@@ -60,8 +62,8 @@ void FileSender::stop(void) {
 
   if(timer)
     timer->stop();
-  if(file && file->isOpen())
-    file->close();
+  if(device && device->isOpen())
+    device->close();
   if(socket && socket->isOpen())
     socket->close();
 }
@@ -95,7 +97,8 @@ void FileSender::disconnected(void) {
 }
 
 void FileSender::readyRead(void) {
-  //	message received from receiver, start sending the file
+  if(active || finishing || (device && device->isOpen()))
+    return;
   sendFile();
 }
 
@@ -103,7 +106,7 @@ void FileSender::timer_timeout(void) {
   if(!active)
     return;
 
-  QString transferred = QString::number(file->pos());
+  QString transferred = QString::number(device ? device->pos() : 0);
   emit progressUpdated(FM_Send, FO_Progress, type, &id, &peerId, &transferred);
 }
 
@@ -113,48 +116,84 @@ void FileSender::bytesWritten(qint64 bytes) {
   if(!active)
     return;
 
-  qint64 unsentBytes = fileSize - file->pos();
+  qint64 unsentBytes = fileSize - (device ? device->pos() : fileSize);
 
   if(unsentBytes <= 0) {
-    //  Whole file is read from disk, but bytes may still sit in socket
-    //  buffers. Close gracefully and report completion on disconnect.
     active = false;
     finishing = true;
-    file->close();
+    if(device)
+      device->close();
     socket->disconnectFromHost();
     return;
   }
 
   qint64 bytesToSend = (bufferSize < unsentBytes) ? bufferSize : unsentBytes;
-  qint64 bytesRead = file->read(buffer, bytesToSend);
-  socket->write(buffer, bytesRead);
-
-  //	if(file->pos() > milestone) {
-  //		QString transferred = QString::number(file->pos());
-  //		emit progressUpdated(FM_Send, FO_Progress, type, &id, &peerId, &transferred);
-  //		milestone += mile;
-  //	}
+  qint64 bytesRead = device->read(buffer.data(), bytesToSend);
+  if(bytesRead <= 0) {
+    active = false;
+    if(timer)
+      timer->stop();
+    if(device)
+      device->close();
+    socket->close();
+    QString data;
+    emit progressUpdated(FM_Send, FO_Error, type, &id, &peerId, &data);
+    return;
+  }
+  socket->write(buffer.constData(), bytesRead);
 }
 
 void FileSender::sendFile(void) {
-  file = new QFile(filePath);
+  if(active || finishing || (device && device->isOpen()))
+    return;
+  if(timer) {
+    timer->stop();
+    timer->deleteLater();
+    timer = nullptr;
+  }
+  if(device) {
+    device->deleteLater();
+    device = nullptr;
+    fileDevice = nullptr;
+  }
+  if(fileSize == 0) {
+    socket->close();
+    QString data;
+    emit progressUpdated(FM_Send, FO_Error, type, &id, &peerId, &data);
+    return;
+  }
+  fileDevice = new QFile(filePath, this);
+  device = fileDevice;
 
-  if(file->open(QIODevice::ReadOnly)) {
-    buffer = new char[bufferSize];
+  if(device->open(QIODevice::ReadOnly)) {
+    buffer.resize(bufferSize);
     active = true;
 
     timer = new QTimer(this);
     connect(timer, &QTimer::timeout, this, &FileSender::timer_timeout);
     timer->start(PROGRESS_TIMEOUT);
 
-    qint64 unsentBytes = fileSize - file->pos();
+    qint64 unsentBytes = fileSize - device->pos();
     qint64 bytesToSend = (bufferSize < unsentBytes) ? bufferSize : unsentBytes;
-    qint64 bytesRead = file->read(buffer, bytesToSend);
-    socket->write(buffer, bytesRead);
+    qint64 bytesRead = device->read(buffer.data(), bytesToSend);
+    if(bytesRead <= 0) {
+      active = false;
+      if(timer)
+        timer->stop();
+      device->close();
+      socket->close();
+      QString data;
+      emit progressUpdated(FM_Send, FO_Error, type, &id, &peerId, &data);
+      return;
+    }
+    socket->write(buffer.constData(), bytesRead);
   } else {
     socket->close();
     QString data;
     emit progressUpdated(FM_Send, FO_Error, type, &id, &peerId, &data);
+    device->deleteLater();
+    device = nullptr;
+    fileDevice = nullptr;
   }
 }
 
@@ -178,9 +217,6 @@ FileReceiver::FileReceiver(QString szId, QString szPeerId, QString szFilePath, Q
   active = false;
   mile = fileSize / 36;
   milestone = mile;
-  file = NULL;
-  socket = NULL;
-  timer = NULL;
   type = nType;
   lastPosition = 0;
   numTimeOuts = 0;
@@ -235,10 +271,10 @@ void FileReceiver::readyRead(void) {
   //	single chunk per signal leaves the tail buffered with no new signal
   //	to wake us, stalling the transfer short of fileSize.
   while(socket->bytesAvailable() > 0) {
-    qint64 bytesReceived = socket->read(buffer, bufferSize);
+    qint64 bytesReceived = socket->read(buffer.data(), bufferSize);
     if(bytesReceived <= 0)
       break;
-    if(file->write(buffer, bytesReceived) < 0) {
+    if(file->write(buffer.constData(), bytesReceived) < 0) {
       active = false;
       file->close();
       QFile::remove(filePath); // as in stop(): no partial file left
@@ -291,10 +327,10 @@ void FileReceiver::receiveFile(void) {
   if(!dir.exists())
     dir.mkpath(dir.absolutePath());
 
-  file = new QFile(filePath);
+  file = new QFile(filePath, this);
 
   if(file->open(QIODevice::WriteOnly)) {
-    buffer = new char[bufferSize];
+    buffer.resize(bufferSize);
     active = true;
 
     timer = new QTimer(this);

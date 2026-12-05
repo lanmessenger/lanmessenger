@@ -7,6 +7,7 @@
 #include <QString>
 #include <QByteArray>
 #include <QAbstractSocket>
+#include <QIODevice>
 #include "core/definitions.h"
 
 class QTcpSocket;
@@ -31,7 +32,7 @@ public:
 
   QString id;
   QString peerId;
-  FileType type;
+  FileType type = FT_Normal;
 
 signals:
   void progressUpdated(FileMode mode, FileOp fileOp, FileType type, QString* lpszId, QString* lpszUserId, QString* lpszData);
@@ -49,18 +50,18 @@ private:
   QString localId;
   QString filePath;
   QString fileName;
-  qint64 fileSize;
+  qint64 fileSize = 0;
   QString address;
-  int port;
-  qint64 sentBytes;
-  QTcpSocket* socket;
-  QFile* file;
-  char* buffer;
+  int port = 0;
+  QTcpSocket* socket = nullptr;
+  QIODevice* device = nullptr;
+  QFile* fileDevice = nullptr;
+  QByteArray buffer;
   bool active = false;
   bool finishing = false;
-  qint64 milestone;
-  qint64 mile;
-  QTimer* timer;
+  qint64 milestone = 0;
+  qint64 mile = 0;
+  QTimer* timer = nullptr;
 };
 
 /****************************************************************************
@@ -81,7 +82,7 @@ public:
 
   QString id;
   QString peerId;
-  FileType type;
+  FileType type = FT_Normal;
 
 signals:
   void progressUpdated(FileMode mode, FileOp fileOp, FileType type, QString* lpszId, QString* lpszUserId, QString* lpszData);
@@ -96,19 +97,19 @@ private:
 
   QString filePath;
   QString fileName;
-  qint64 fileSize;
+  qint64 fileSize = 0;
   QString address;
-  int port;
-  qint64 sentBytes;
-  QTcpSocket* socket;
-  QFile* file;
-  char* buffer;
+  int port = 0;
+  qint64 sentBytes = 0;
+  QTcpSocket* socket = nullptr;
+  QFile* file = nullptr;
+  QByteArray buffer;
   bool active = false;
-  qint64 milestone;
-  qint64 mile;
-  QTimer* timer;
-  int numTimeOuts;
-  qint64 lastPosition;
+  qint64 milestone = 0;
+  qint64 mile = 0;
+  QTimer* timer = nullptr;
+  int numTimeOuts = 0;
+  qint64 lastPosition = 0;
 };
 
 /****************************************************************************
