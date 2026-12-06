@@ -614,6 +614,10 @@ FileSender* lmcTcpNetwork::getSender(QString id, QString userId) {
   return NULL;
 }
 
+bool lmcTcpNetwork::hasFileSender(QString* lpszFileId, QString* lpszUserId) {
+  return getSender(*lpszFileId, *lpszUserId) != NULL;
+}
+
 FileReceiver* lmcTcpNetwork::getReceiver(QString id, QString userId) {
   for(int index = 0; index < receiveList.count(); index++)
     if(receiveList[index]->id.compare(id) == 0 && receiveList[index]->peerId.compare(userId) == 0)

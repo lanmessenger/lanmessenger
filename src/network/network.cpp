@@ -151,6 +151,10 @@ bool lmcNetwork::hasConnectingStream(QString* lpszReceiverId) {
   return pTcpNetwork->hasConnectingStream(lpszReceiverId);
 }
 
+bool lmcNetwork::hasFileSender(QString* lpszFileId, QString* lpszUserId) {
+  return pTcpNetwork->hasFileSender(lpszFileId, lpszUserId);
+}
+
 void lmcNetwork::initSendFile(QString* lpszReceiverId, QString* lpszAddress, QString* lpszData, int nPort) {
   pTcpNetwork->initSendFile(lpszReceiverId, lpszAddress, lpszData, nPort);
 }

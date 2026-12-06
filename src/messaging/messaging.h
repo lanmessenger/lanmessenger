@@ -4,6 +4,7 @@
 #pragma once
 
 #include <QObject>
+#include <QByteArray>
 #include <QString>
 #include <QStringList>
 #include <QVariant>
@@ -29,6 +30,10 @@ inline constexpr int kMsgIdSeqBits = 20;
 
 //	Future-epoch tolerance, inbound and ours.
 inline constexpr qint64 kEpochFutureToleranceSecs = 120;
+
+//  Per-peer bound only, no aggregate cap: up to 4 x 64MB pinned per peer.
+inline constexpr int kMaxPendingMemoryFilesPerPeer = 4;
+inline constexpr qint64 kMaxMemoryFileBytes = 64LL * 1024 * 1024;
 
 
 struct PendingMsg {
@@ -82,6 +87,12 @@ struct Transfer {
 struct TransFile : public Transfer {
   QString folderId;
   QString relPath;
+  QByteArray memoryData;
+  bool hasMemory = false;
+
+  bool isMemory() const {
+    return hasMemory;
+  }
 
   TransFile(void) {}
   TransFile(QString szId, QString szFolderId, QString szUserId, QString szPath, QString szName,
@@ -147,6 +158,10 @@ public:
   bool isPeerReady(QString* lpszUserId);
   void sendBroadcast(MessageType type, XmlMessage* pMessage);
   void sendMessage(MessageType type, QString* lpszUserId, XmlMessage* pMessage);
+  void sendFileData(QString userId, const QString& fileName, const QByteArray& data);
+  static bool findMemoryFileData(const QList<TransFile>& files, const QString& fileId,
+                                 const QString& userId, QByteArray* outData);
+  static int countMemoryTransfers(const QList<TransFile>& files, const QString& userId);
   void sendWebMessage(MessageType type, XmlMessage* pMessage);
   void settingsChanged(void);
   void updateGroup(GroupOp op, QVariant value1, QVariant value2);
@@ -198,6 +213,7 @@ private:
   void resendMessage(MessageType type, qint64 msgId, QString* lpszUserId, XmlMessage* pMessage);
   bool addFileTransfer(FileMode fileMode, QString* lpszUserId, XmlMessage* pMessage);
   bool updateFileTransfer(FileMode fileMode, FileOp fileOp, QString* lpszUserId, XmlMessage* pMessage);
+  void emitMemoryFailed(QString* userId, const QString& name, qint64 size = -1);
   QString getFreeFileName(QString fileName);
   bool addFolderTransfer(FileMode folderMode, QString* lpszUserId, XmlMessage* pMessage);
   bool updateFolderTransfer(FileMode folderMode, FileOp folderOp, QString* lpszUserId, XmlMessage* pMessage);

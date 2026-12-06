@@ -50,6 +50,7 @@ private slots:
   void startChat(QString* lpszUserId);
   void startChatRoom(QString* lpszThreadId);
   void sendMessage(MessageType type, QString* lpszUserId, XmlMessage* pMessage);
+  void sendMemoryFile(const QString& userId, const QString& fileName, const QByteArray& data);
   void receiveMessage(MessageType type, QString* lpszUserId, XmlMessage* pMessage);
   void connectionStateChanged(void);
   void showTransfers(void);

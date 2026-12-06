@@ -3,11 +3,25 @@
 // Copyright (c) 2026 LAN Messenger.
 #include "core/lmccategories.h"
 #include "core/stdlocation.h"
+#include "message.h"
 #include "messaging.h"
 #include "network/network.h"
 #include <QDirIterator>
 #include <QDir>
 #include <QFileInfo>
+#include <utility>
+
+namespace {
+
+void fillFileRequest(XmlMessage* message, const QString& fileId, const QString& fileName, qint64 fileSize,
+                     FileMode mode) {
+  message->addData(XN_FILEID, fileId);
+  message->addData(XN_MODE, FileModeNames[mode]);
+  message->addData(XN_FILENAME, fileName);
+  message->addData(XN_FILESIZE, QString::number(fileSize));
+}
+
+} // namespace
 
 void lmcMessaging::receiveProgress(QString* lpszUserId, QString* lpszData) {
   XmlMessage xmlMessage(*lpszData);
@@ -125,6 +139,111 @@ void lmcMessaging::prepareFolder(MessageType type, qint64 msgId, bool retry, QSt
   }
 }
 
+bool lmcMessaging::findMemoryFileData(const QList<TransFile>& files, const QString& fileId,
+                                      const QString& userId, QByteArray* outData) {
+  for(const TransFile& entry : std::as_const(files)) {
+    if(entry.id == fileId && entry.userId == userId && entry.mode == FM_Send && entry.isMemory()) {
+      if(outData)
+        *outData = entry.memoryData;
+      return true;
+    }
+  }
+  return false;
+}
+
+int lmcMessaging::countMemoryTransfers(const QList<TransFile>& files, const QString& userId) {
+  int count = 0;
+  for(const TransFile& entry : std::as_const(files)) {
+    if(entry.userId == userId && entry.mode == FM_Send && entry.isMemory())
+      count++;
+  }
+  return count;
+}
+
+void lmcMessaging::emitMemoryFailed(QString* userId, const QString& name, qint64 size) {
+  XmlMessage failed;
+  failed.addData(XN_FILENAME, name);
+  if(size >= 0)
+    failed.addData(XN_FILESIZE, QString::number(size));
+  failed.addData(XN_MESSAGE, name);
+  emit messageReceived(MT_Failed, userId, &failed);
+}
+
+void lmcMessaging::sendFileData(QString userId, const QString& fileName, const QByteArray& data) {
+  if(!isConnected()) {
+    qCWarning(lmcMsg(), "Not connected. Memory file not sent");
+    emitMemoryFailed(&userId, fileName);
+    return;
+  }
+  if(!localUser || localUser->id.isEmpty()) {
+    qCWarning(lmcMsg(), "Local user not initialized. Memory file not sent");
+    emitMemoryFailed(&userId, fileName);
+    return;
+  }
+  if(userId.isEmpty() || fileName.isEmpty() || data.isEmpty()) {
+    qCWarning(lmcMsg(), "Memory file not sent: empty userId/fileName/data");
+    // Empty payload is meaningless for memory files; 0-byte support is a separate follow-up.
+    emitMemoryFailed(&userId, fileName);
+    return;
+  }
+  const QString base = QFileInfo(fileName).fileName();
+  if(base.isEmpty()) {
+    qCWarning(lmcMsg(), "Memory file not sent: empty base name");
+    emitMemoryFailed(&userId, fileName);
+    return;
+  }
+  if(data.size() > kMaxMemoryFileBytes) {
+    qCWarning(lmcMsg(), "Memory file too large (%lld bytes) for user %s. Memory file not sent",
+              static_cast<long long>(data.size()), qPrintable(userId));
+    emitMemoryFailed(&userId, base, data.size());
+    return;
+  }
+
+  User* receiver = getUser(&userId);
+  if(!receiver) {
+    qCWarning(lmcMsg(), "Recipient not found. Memory file not sent");
+    emitMemoryFailed(&userId, base, data.size());
+    return;
+  }
+  if(!isPeerReady(&userId)) {
+    qCWarning(lmcMsg(), "Peer not ready. Memory file not sent to user %s", qPrintable(userId));
+    emitMemoryFailed(&userId, base, data.size());
+    return;
+  }
+
+  if(countMemoryTransfers(fileList, userId) >= kMaxPendingMemoryFilesPerPeer) {
+    qCWarning(lmcMsg(), "Too many pending memory files for user %s. Memory file not sent",
+              qPrintable(userId));
+    emitMemoryFailed(&userId, base, data.size());
+    return;
+  }
+
+  const QString fileId = Helper::getUuid();
+  // No on-disk file: temp-dir placeholder keeps basename for UI.
+  const QString filePath = QDir::temp().absoluteFilePath(base);
+  TransFile transfer(fileId, QString(), userId, filePath, base, data.size(), FM_Send,
+                     FO_Request, FT_Normal);
+  transfer.memoryData = data;
+  transfer.hasMemory = true;
+  Q_ASSERT(!transfer.memoryData.isEmpty());
+  fileList.append(transfer);
+
+  XmlMessage request;
+  request.addData(XN_FILETYPE, FileTypeNames[FT_Normal]);
+  request.addData(XN_FILEOP, FileOpNames[FO_Request]);
+  request.addData(XN_FILEPATH, filePath);
+  fillFileRequest(&request, fileId, base, data.size(), FM_Send);
+
+  XmlMessage local = request.clone();
+  emit messageReceived(MT_File, &userId, &local);
+
+  QString szMessage = Message::addHeader(MT_File, msgId, &localUser->id, &userId, &request);
+  pNetwork->sendMessage(&receiver->id, &receiver->address, &szMessage);
+  qCDebug(lmcMsg(), "Memory file request %s (%lld bytes) sent to user %s", qPrintable(fileId),
+          static_cast<long long>(data.size()), qPrintable(receiver->id));
+  msgId++;
+}
+
 void lmcMessaging::processFile(MessageHeader* pHeader, XmlMessage* pMessage) {
   int fileMode = Helper::indexOf(FileModeNames, FM_Max, pMessage->data(XN_MODE));
   int fileOp = Helper::indexOf(FileOpNames, FO_Max, pMessage->data(XN_FILEOP));
@@ -144,15 +263,41 @@ void lmcMessaging::processFile(MessageHeader* pHeader, XmlMessage* pMessage) {
     if(addFileTransfer(FM_Receive, &pHeader->userId, pMessage))
       emit messageReceived(pHeader->type, &pHeader->userId, pMessage);
     break;
-  case FO_Accept:
-    if(updateFileTransfer(FM_Send, (FileOp)fileOp, &pHeader->userId, pMessage))
-      emit messageReceived(pHeader->type, &pHeader->userId, pMessage);
+  case FO_Accept: {
+    QString acceptId = pMessage->data(XN_FILEID);
+    QString acceptUser = pHeader->userId;
+    if(pNetwork->hasFileSender(&acceptId, &acceptUser)) {
+      qCWarning(lmcFile(), "Duplicate FO_Accept for file %s from %s ignored",
+                qPrintable(acceptId), qPrintable(acceptUser));
+      break;
+    }
+    const bool updated = updateFileTransfer(FM_Send, (FileOp)fileOp, &pHeader->userId, pMessage);
+    if(!updated) {
+      qCWarning(lmcFile(), "FO_Accept for unknown file %s from %s ignored",
+                qPrintable(pMessage->data(XN_FILEID)), qPrintable(pHeader->userId));
+      break;
+    }
+    emit messageReceived(pHeader->type, &pHeader->userId, pMessage);
     szMessage = pMessage->toString();
     //  Dial the receiver's advertised port. Old peers send none
     //  (data() is null -> toInt() == 0) and we fall back to the local
     //  port, i.e. the previous behavior.
-    pNetwork->initSendFile(&pHeader->userId, &pHeader->address, &szMessage, pMessage->data(XN_TCPPORT).toInt());
+    {
+      QByteArray memory;
+      const bool isMemory = findMemoryFileData(fileList, acceptId, pHeader->userId, &memory);
+      const int peerPort = pMessage->data(XN_TCPPORT).toInt();
+      if(isMemory) {
+        //  Memory transfers are always plain files; never trust the wire type.
+        QString fileId = acceptId;
+        QString fileName = pMessage->data(XN_FILENAME);
+        pNetwork->initSendMemoryFile(&pHeader->userId, &pHeader->address, &fileId, &fileName,
+                                     std::move(memory), FT_Normal, peerPort);
+      } else {
+        pNetwork->initSendFile(&pHeader->userId, &pHeader->address, &szMessage, peerPort);
+      }
+    }
     break;
+  }
   case FO_Decline:
     if(updateFileTransfer(FM_Send, (FileOp)fileOp, &pHeader->userId, pMessage))
       emit messageReceived(pHeader->type, &pHeader->userId, pMessage);
@@ -219,10 +364,7 @@ bool lmcMessaging::addFileTransfer(FileMode fileMode, QString* lpszUserId, XmlMe
     fileInfo.setFile(pMessage->data(XN_FILEPATH));
     fileList.append(TransFile(fileId, QString(), *lpszUserId, fileInfo.filePath(),
                               fileInfo.fileName(), fileInfo.size(), fileMode, FO_Request, (FileType)fileType));
-    pMessage->addData(XN_FILEID, fileId);
-    pMessage->addData(XN_MODE, FileModeNames[fileMode]);
-    pMessage->addData(XN_FILENAME, fileInfo.fileName());
-    pMessage->addData(XN_FILESIZE, QString::number(fileInfo.size()));
+    fillFileRequest(pMessage, fileId, fileInfo.fileName(), fileInfo.size(), fileMode);
     xmlMessage = pMessage->clone();
     switch(fileType) {
     case FT_Normal:
@@ -296,6 +438,8 @@ bool lmcMessaging::updateFileTransfer(FileMode fileMode, FileOp fileOp, QString*
           pMessage->addData(XN_FILEPATH, filePath);
           pMessage->removeData(XN_FILENAME);
           pMessage->addData(XN_FILENAME, fileName);
+          pMessage->removeData(XN_FILESIZE);
+          pMessage->addData(XN_FILESIZE, QString::number(fileList[index].size));
           switch(fileType) {
           case FT_Avatar:
           case FT_Folder:
@@ -421,6 +565,10 @@ bool lmcMessaging::updateFileTransfer(FileMode fileMode, FileOp fileOp, QString*
           //  The file transfer cannot be removed from the list in this case
           //  because when receiver cancels, the sender gets an error first
           //  and then the cancel message.
+          //  Memory drops at once: Error already closed the row, late Cancel is a no-op;
+          //  payload must not pin RAM or block the cap.
+          if(fileList[index].isMemory())
+            fileList.removeAt(index);
         } else
           fileList.removeAt(index);
         break;

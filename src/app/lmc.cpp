@@ -410,6 +410,10 @@ void lmcCore::sendMessage(MessageType type, QString* lpszUserId, XmlMessage* pMe
   }
 }
 
+void lmcCore::sendMemoryFile(const QString& userId, const QString& fileName, const QByteArray& data) {
+  pMessaging->sendFileData(userId, fileName, data);
+}
+
 void lmcCore::receiveMessage(MessageType type, QString* lpszUserId, XmlMessage* pMessage) {
   processMessage(type, lpszUserId, pMessage);
 }

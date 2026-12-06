@@ -458,6 +458,24 @@ void lmcMessaging::removeUser(QString szUserId, bool keepEpoch) {
   //	not leave the connecting stream behind; ghosts never reach the UI.
   QString dropId = szUserId;
   pNetwork->dropConnection(&dropId);
+  for(int index = fileList.count() - 1; index >= 0; index--) {
+    const TransFile& entry = fileList.at(index);
+    if(entry.userId != szUserId || entry.mode != FM_Send || !entry.isMemory())
+      continue;
+    QString entryId = entry.id;
+    QString entryUser = entry.userId;
+    //  Always close the UI row: pre-Accept there is no TransferWindow row yet
+    //  (created on Accept) and the emit is a harmless no-op there.
+    XmlMessage abort;
+    abort.addData(XN_FILETYPE, FileTypeNames[FT_Normal]);
+    abort.addData(XN_FILEOP, FileOpNames[FO_Abort]);
+    abort.addData(XN_FILEID, entryId);
+    abort.addData(XN_MODE, FileModeNames[FM_Send]);
+    if(updateFileTransfer(FM_Send, FO_Abort, &entryUser, &abort))
+      emit messageReceived(MT_File, &entryUser, &abort);
+    QString szAbort = abort.toString();
+    pNetwork->fileOperation(FM_Send, &entryUser, &szAbort);
+  }
   lastTcpPort.remove(szUserId);
   lastAddress.remove(szUserId);
   //	Throttle is per stream generation: always reset. Guard is permanent

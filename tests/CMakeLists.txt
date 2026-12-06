@@ -122,6 +122,10 @@ set_tests_properties(legacymigration PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=off
 lmc_add_unit_test(transfermerge unit/tst_transfermerge.cpp)
 set_tests_properties(transfermerge PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 
+# Memory file-transfer helpers, offscreen.
+lmc_add_unit_test(filememory unit/tst_filememory.cpp)
+set_tests_properties(filememory PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+
 # Incoming XN_FONT/XN_COLOR guard (size clamp, opaque colors, contrast
 # floor), offscreen.
 lmc_add_unit_test(chattextguard unit/tst_chattextguard.cpp ../src/resource.qrc)

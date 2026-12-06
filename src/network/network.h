@@ -40,6 +40,7 @@ public:
   bool canSendTo(QString* lpszReceiverId);
   bool hasConnectedStream(QString* lpszReceiverId);
   bool hasConnectingStream(QString* lpszReceiverId);
+  bool hasFileSender(QString* lpszFileId, QString* lpszUserId);
   void initSendFile(QString* lpszReceiverId, QString* lpszAddress, QString* lpszData, int nPort = 0);
   void initSendMemoryFile(QString* lpszReceiverId, QString* lpszAddress, QString* lpszFileId, QString* lpszFileName,
                           QByteArray fileData, FileType nType, int nPort = 0);
