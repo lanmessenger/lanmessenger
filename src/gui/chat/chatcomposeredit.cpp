@@ -2,12 +2,32 @@
 // Copyright (c) 2026 LAN Messenger.
 #include "gui/chat/chatcomposeredit.h"
 
+#include <QImage>
 #include <QMimeData>
+#include <QPixmap>
 #include <QTextCharFormat>
 #include <QTextDocument>
+#include <QVariant>
 
 #include "gui/chat/chathelper.h"
 #include "gui/chat/emojihighlighter.h"
+
+namespace {
+
+//  Hot path: format check only, no decode.
+bool hasImageFormat(const QMimeData* source) {
+  if(!source)
+    return false;
+  if(source->hasImage())
+    return true;
+  for(const QString& format : source->formats()) {
+    if(format.startsWith(QStringLiteral("image/"), Qt::CaseInsensitive))
+      return true;
+  }
+  return false;
+}
+
+} // namespace
 
 ChatComposerEdit::ChatComposerEdit(QWidget* parent)
     : QTextEdit(parent) {
@@ -55,6 +75,82 @@ QString ChatComposerEdit::composerBaseFamily() const {
   return QString();
 }
 
+void ChatComposerEdit::setImagePasteEnabled(bool enabled) {
+  m_imagePasteEnabled = enabled;
+}
+
+bool ChatComposerEdit::isImagePasteEnabled() const {
+  return m_imagePasteEnabled;
+}
+
+bool ChatComposerEdit::hasPastedImage(const QMimeData* source) {
+  if(!source)
+    return false;
+  return pastedImageResult(source).status == PastedImageStatus::Ok;
+}
+
+ChatComposerEdit::PastedImageResult ChatComposerEdit::pastedImageResult(const QMimeData* source) {
+  PastedImageResult result;
+  if(!source)
+    return result;
+  //  Qt-native payload (application/x-qt-image).
+  if(source->hasImage()) {
+    const QVariant data = source->imageData();
+    QImage native;
+    if(data.userType() == QMetaType::QImage)
+      native = qvariant_cast<QImage>(data);
+    else if(data.userType() == QMetaType::QPixmap) {
+      const QPixmap pixmap = qvariant_cast<QPixmap>(data);
+      if(!pixmap.isNull())
+        native = pixmap.toImage();
+    } else {
+      native = qvariant_cast<QImage>(data);
+    }
+    if(!native.isNull()) {
+      if(native.width() > ChatComposerEdit::kMaxPastedImageDim ||
+         native.height() > ChatComposerEdit::kMaxPastedImageDim ||
+         native.sizeInBytes() > ChatComposerEdit::kMaxPastedImageBytes) {
+        result.status = PastedImageStatus::TooLarge;
+        return result;
+      }
+      result.status = PastedImageStatus::Ok;
+      result.image = native;
+      return result;
+    }
+  }
+  //  Foreign payload: no x-qt-image, hasImage() false. Raw bytes would
+  //  land as text garbage, so image wins; oversize -> TooLarge.
+  bool sawImageFormat = false;
+  bool sawOversize = false;
+  for(const QString& format : source->formats()) {
+    if(!format.startsWith(QStringLiteral("image/"), Qt::CaseInsensitive))
+      continue;
+    sawImageFormat = true;
+    const QByteArray raw = source->data(format);
+    if(raw.size() > ChatComposerEdit::kMaxPastedImageBytes) {
+      sawOversize = true;
+      continue;
+    }
+    const QImage image = QImage::fromData(raw);
+    if(image.isNull())
+      continue;
+    if(image.width() > ChatComposerEdit::kMaxPastedImageDim ||
+       image.height() > ChatComposerEdit::kMaxPastedImageDim ||
+       image.sizeInBytes() > ChatComposerEdit::kMaxPastedImageBytes) {
+      sawOversize = true;
+      continue;
+    }
+    result.status = PastedImageStatus::Ok;
+    result.image = image;
+    return result;
+  }
+  if(sawOversize)
+    result.status = PastedImageStatus::TooLarge;
+  else if(!sawImageFormat)
+    result.status = PastedImageStatus::NoImage;
+  return result;
+}
+
 namespace {
 
 //  Inline objects (pasted images) decode to U+FFFC: strip them, or a lone
@@ -95,6 +191,15 @@ QString composerInsertText(const QMimeData* source) {
 bool ChatComposerEdit::canInsertFromMimeData(const QMimeData* source) const {
   if(!source)
     return false;
+  if(hasImageFormat(source) && !m_imagePasteEnabled) {
+    if(!composerInsertText(source).isEmpty())
+      return true;
+    return false;
+  }
+  //  An image paste always has a visible effect (text/file/error).
+  //  Broken image/* is accepted here but rejected on insert (hot path).
+  if(hasImageFormat(source))
+    return true;
   if(!composerInsertText(source).isEmpty())
     return true;
   if(!source->hasText() && !source->hasHtml())
@@ -105,6 +210,29 @@ bool ChatComposerEdit::canInsertFromMimeData(const QMimeData* source) const {
 void ChatComposerEdit::insertFromMimeData(const QMimeData* source) {
   if(!source)
     return;
+  const auto insertText = [this, source] {
+    const QString text = composerInsertText(source);
+    if(!text.isEmpty())
+      insertPlainText(text);
+  };
+  if(!m_imagePasteEnabled && hasImageFormat(source)) {
+    insertText();
+    emit imagePasteRejected();
+    return;
+  }
+  //  One decode; keep the text, the window owns the file/error decision.
+  const PastedImageResult result = pastedImageResult(source);
+  if(result.status == PastedImageStatus::Ok) {
+    insertText();
+    emit imagePasted(result.image);
+    return;
+  }
+  //  Broken image/* is rejected like oversize; surviving text is kept.
+  if(result.status == PastedImageStatus::TooLarge || hasImageFormat(source)) {
+    insertText();
+    emit imagePasteRejected();
+    return;
+  }
   const QString text = composerInsertText(source);
   if(!text.isEmpty()) {
     insertPlainText(text);

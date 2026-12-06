@@ -3,8 +3,10 @@
 
 #include <QtTest>
 
+#include <QBuffer>
 #include <QDropEvent>
 #include <QMimeData>
+#include <QPixmap>
 #include <QTextBlock>
 #include <QTextCursor>
 #include <QTextDocument>
@@ -104,7 +106,17 @@ private slots:
   void htmlPasteKeepsComposerFormat();
   void htmlOnlyPasteRecoversText();
   void htmlImageOnlyRefused();
-  void imageOnlyRefused();
+  void imageEmitsFileSignal();
+  void rawPngWithoutImageDataSendsFile();
+  void imageWinsOverText();
+  void oversizeNativeRejected();
+  void oversizeForeignRejected();
+  void oversizeKeepsText();
+  void brokenImageFormatRejected();
+  void brokenImageWithTextKeepsText();
+  void pixmapImageDataEmitsFileSignal();
+  void imagePasteDisabledEmitsRejected();
+  void imagePasteDisabledKeepsText();
   void plainPasteReplacesSelection();
   void pasteLeavesCursorAfterInsertedText();
   void multilinePlainPasteKeepsBreaks();
@@ -180,16 +192,203 @@ void TstChatComposer::htmlImageOnlyRefused() {
   }
 }
 
-void TstChatComposer::imageOnlyRefused() {
+void TstChatComposer::imageEmitsFileSignal() {
   TestComposer edit;
 
   QImage image(4, 4, QImage::Format_ARGB32);
   image.fill(Qt::green);
   QMimeData mime;
   mime.setImageData(image);
-  QVERIFY(!edit.can(&mime));
+  QVERIFY(edit.can(&mime));
+  QSignalSpy spy(&edit, &ChatComposerEdit::imagePasted);
   edit.insertMime(&mime);
   QVERIFY(edit.document()->isEmpty());
+  QCOMPARE(spy.count(), 1);
+  QVERIFY(!qvariant_cast<QImage>(spy.at(0).at(0)).isNull());
+}
+
+void TstChatComposer::rawPngWithoutImageDataSendsFile() {
+  //  Foreign owner: image/png without x-qt-image, not raw bytes as text.
+  TestComposer edit;
+
+  QImage image(8, 8, QImage::Format_ARGB32);
+  image.fill(Qt::red);
+  QByteArray png;
+  QBuffer buffer(&png);
+  QVERIFY(buffer.open(QIODevice::WriteOnly));
+  QVERIFY(image.save(&buffer, "PNG"));
+  buffer.close();
+  QVERIFY(!png.isEmpty());
+
+  QMimeData mime;
+  mime.setData(QStringLiteral("image/png"), png);
+  QVERIFY(!mime.hasImage());
+  QVERIFY(ChatComposerEdit::hasPastedImage(&mime));
+  QVERIFY(edit.can(&mime));
+  QSignalSpy spy(&edit, &ChatComposerEdit::imagePasted);
+  edit.insertMime(&mime);
+  QVERIFY(edit.document()->isEmpty());
+  QVERIFY(edit.toPlainText().isEmpty());
+  QCOMPARE(spy.count(), 1);
+  QCOMPARE(qvariant_cast<QImage>(spy.at(0).at(0)).size(), image.size());
+}
+
+void TstChatComposer::oversizeNativeRejected() {
+  TestComposer edit;
+
+  QImage image(ChatComposerEdit::kMaxPastedImageDim + 1, 8, QImage::Format_ARGB32);
+  image.fill(Qt::red);
+  QMimeData mime;
+  mime.setImageData(image);
+  QVERIFY(edit.can(&mime));
+  QVERIFY(!ChatComposerEdit::hasPastedImage(&mime));
+  QSignalSpy pastedSpy(&edit, &ChatComposerEdit::imagePasted);
+  QSignalSpy rejectedSpy(&edit, &ChatComposerEdit::imagePasteRejected);
+  edit.insertMime(&mime);
+  QCOMPARE(pastedSpy.count(), 0);
+  QCOMPARE(rejectedSpy.count(), 1);
+  QVERIFY(edit.document()->isEmpty());
+}
+
+void TstChatComposer::oversizeForeignRejected() {
+  TestComposer edit;
+
+  QImage image(ChatComposerEdit::kMaxPastedImageDim + 1, 8, QImage::Format_ARGB32);
+  image.fill(Qt::green);
+  QByteArray png;
+  QBuffer buffer(&png);
+  QVERIFY(buffer.open(QIODevice::WriteOnly));
+  QVERIFY(image.save(&buffer, "PNG"));
+  buffer.close();
+  QVERIFY(!png.isEmpty());
+  QVERIFY(png.size() < ChatComposerEdit::kMaxPastedImageBytes);
+
+  QMimeData mime;
+  mime.setData(QStringLiteral("image/png"), png);
+  QVERIFY(!mime.hasImage());
+  QVERIFY(!ChatComposerEdit::hasPastedImage(&mime));
+  QSignalSpy pastedSpy(&edit, &ChatComposerEdit::imagePasted);
+  QSignalSpy rejectedSpy(&edit, &ChatComposerEdit::imagePasteRejected);
+  edit.insertMime(&mime);
+  QCOMPARE(pastedSpy.count(), 0);
+  QCOMPARE(rejectedSpy.count(), 1);
+  QVERIFY(edit.document()->isEmpty());
+  QVERIFY(edit.toPlainText().isEmpty());
+}
+
+void TstChatComposer::oversizeKeepsText() {
+  TestComposer edit;
+
+  QImage image(ChatComposerEdit::kMaxPastedImageDim + 1, 4, QImage::Format_ARGB32);
+  image.fill(Qt::blue);
+  QMimeData mime;
+  mime.setImageData(image);
+  mime.setText(QStringLiteral("caption"));
+  QSignalSpy pastedSpy(&edit, &ChatComposerEdit::imagePasted);
+  QSignalSpy rejectedSpy(&edit, &ChatComposerEdit::imagePasteRejected);
+  edit.insertMime(&mime);
+  QCOMPARE(edit.toPlainText(), QStringLiteral("caption"));
+  QCOMPARE(pastedSpy.count(), 0);
+  QCOMPARE(rejectedSpy.count(), 1);
+}
+
+void TstChatComposer::brokenImageFormatRejected() {
+  //  Cheap can() accepts broken image/*, insert rejects with feedback.
+  TestComposer edit;
+
+  QMimeData mime;
+  mime.setData(QStringLiteral("image/png"), QByteArray("not-an-image"));
+  QVERIFY(!mime.hasImage());
+  QVERIFY(edit.can(&mime));
+  QSignalSpy pastedSpy(&edit, &ChatComposerEdit::imagePasted);
+  QSignalSpy rejectedSpy(&edit, &ChatComposerEdit::imagePasteRejected);
+  edit.insertMime(&mime);
+  QCOMPARE(pastedSpy.count(), 0);
+  QCOMPARE(rejectedSpy.count(), 1);
+  QVERIFY(edit.document()->isEmpty());
+  QVERIFY(edit.toPlainText().isEmpty());
+}
+
+void TstChatComposer::brokenImageWithTextKeepsText() {
+  TestComposer edit;
+
+  QMimeData mime;
+  mime.setData(QStringLiteral("image/png"), QByteArray("not-an-image"));
+  mime.setText(QStringLiteral("hello"));
+  QSignalSpy pastedSpy(&edit, &ChatComposerEdit::imagePasted);
+  QSignalSpy rejectedSpy(&edit, &ChatComposerEdit::imagePasteRejected);
+  edit.insertMime(&mime);
+  QCOMPARE(pastedSpy.count(), 0);
+  QCOMPARE(rejectedSpy.count(), 1);
+  QCOMPARE(edit.toPlainText(), QStringLiteral("hello"));
+}
+
+void TstChatComposer::pixmapImageDataEmitsFileSignal() {
+  TestComposer edit;
+
+  QImage image(4, 4, QImage::Format_ARGB32);
+  image.fill(Qt::blue);
+  const QPixmap pixmap = QPixmap::fromImage(image);
+  QVERIFY(!pixmap.isNull());
+  QMimeData mime;
+  mime.setImageData(pixmap);
+  QSignalSpy spy(&edit, &ChatComposerEdit::imagePasted);
+  edit.insertMime(&mime);
+  QVERIFY(edit.document()->isEmpty());
+  QCOMPARE(spy.count(), 1);
+  QVERIFY(!qvariant_cast<QImage>(spy.at(0).at(0)).isNull());
+}
+
+void TstChatComposer::imageWinsOverText() {
+  TestComposer edit;
+
+  QImage image(4, 4, QImage::Format_ARGB32);
+  image.fill(Qt::blue);
+  QMimeData mime;
+  mime.setImageData(image);
+  mime.setText(QStringLiteral("caption"));
+  QVERIFY(edit.can(&mime));
+  QSignalSpy spy(&edit, &ChatComposerEdit::imagePasted);
+  edit.insertMime(&mime);
+  QCOMPARE(edit.toPlainText(), QStringLiteral("caption"));
+  QCOMPARE(spy.count(), 1);
+}
+
+void TstChatComposer::imagePasteDisabledEmitsRejected() {
+  //  Qt's paste path is not can-gated, so insert must emit rejected itself.
+  TestComposer edit;
+  edit.setImagePasteEnabled(false);
+  QVERIFY(!edit.isImagePasteEnabled());
+
+  QImage image(4, 4, QImage::Format_ARGB32);
+  image.fill(Qt::green);
+  QMimeData mime;
+  mime.setImageData(image);
+  QVERIFY(!edit.can(&mime));
+  QSignalSpy pastedSpy(&edit, &ChatComposerEdit::imagePasted);
+  QSignalSpy rejectedSpy(&edit, &ChatComposerEdit::imagePasteRejected);
+  edit.insertMime(&mime);
+  QCOMPARE(pastedSpy.count(), 0);
+  QCOMPARE(rejectedSpy.count(), 1);
+  QVERIFY(edit.document()->isEmpty());
+}
+
+void TstChatComposer::imagePasteDisabledKeepsText() {
+  TestComposer edit;
+  edit.setImagePasteEnabled(false);
+
+  QImage image(4, 4, QImage::Format_ARGB32);
+  image.fill(Qt::blue);
+  QMimeData mime;
+  mime.setImageData(image);
+  mime.setText(QStringLiteral("caption"));
+  QVERIFY(edit.can(&mime));
+  QSignalSpy pastedSpy(&edit, &ChatComposerEdit::imagePasted);
+  QSignalSpy rejectedSpy(&edit, &ChatComposerEdit::imagePasteRejected);
+  edit.insertMime(&mime);
+  QCOMPARE(edit.toPlainText(), QStringLiteral("caption"));
+  QCOMPARE(pastedSpy.count(), 0);
+  QCOMPARE(rejectedSpy.count(), 1);
 }
 
 void TstChatComposer::plainPasteReplacesSelection() {

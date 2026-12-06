@@ -2,6 +2,7 @@
 // Copyright (c) 2026 LAN Messenger.
 #pragma once
 
+#include <QImage>
 #include <QTextEdit>
 
 class QMimeData;
@@ -19,10 +20,38 @@ public:
   void setComposerPointSize(qreal pointSize);
   QString composerBaseFamily() const;
 
+  //  Shared paste limits: composer enforces, window rechecks via these constants.
+  static constexpr qint64 kMaxPastedImageBytes = 64LL * 1024 * 1024;
+  static constexpr int kMaxPastedImageDim = 10000;
+
+  //  Full decode; not for hot paths such as per-mouse-move probes.
+  static bool hasPastedImage(const QMimeData* source);
+
+  void setImagePasteEnabled(bool enabled);
+  bool isImagePasteEnabled() const;
+
+signals:
+  void imagePasted(const QImage& image);
+  void imagePasteRejected();
+
 protected:
   bool canInsertFromMimeData(const QMimeData* source) const override;
   void insertFromMimeData(const QMimeData* source) override;
 
 private:
+  enum class PastedImageStatus {
+    NoImage,
+    Ok,
+    TooLarge,
+  };
+
+  struct PastedImageResult {
+    PastedImageStatus status = PastedImageStatus::NoImage;
+    QImage image;
+  };
+
+  static PastedImageResult pastedImageResult(const QMimeData* source);
+
   EmojiHighlighter* highlighter = nullptr;
+  bool m_imagePasteEnabled = true;
 };
