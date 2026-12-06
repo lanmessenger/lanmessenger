@@ -24,21 +24,20 @@ public:
   static constexpr qint64 kMaxPastedImageBytes = 64LL * 1024 * 1024;
   static constexpr int kMaxPastedImageDim = 10000;
 
+  //  Why a pasted/dropped image was refused; the window picks the wording.
+  enum class ImagePasteRejection {
+    InvalidImage,
+    TooLarge,
+    Disabled,
+  };
+  Q_ENUM(ImagePasteRejection)
+
+  //  Cheap format check, no decode: safe for drag-enter/move probes.
+  static bool hasImageMime(const QMimeData* source);
   //  Full decode; not for hot paths such as per-mouse-move probes.
   static bool hasPastedImage(const QMimeData* source);
 
-  void setImagePasteEnabled(bool enabled);
-  bool isImagePasteEnabled() const;
-
-signals:
-  void imagePasted(const QImage& image);
-  void imagePasteRejected();
-
-protected:
-  bool canInsertFromMimeData(const QMimeData* source) const override;
-  void insertFromMimeData(const QMimeData* source) override;
-
-private:
+  //  Full decode result for drop targets outside the composer (window log).
   enum class PastedImageStatus {
     NoImage,
     Ok,
@@ -52,6 +51,18 @@ private:
 
   static PastedImageResult pastedImageResult(const QMimeData* source);
 
+  void setImagePasteEnabled(bool enabled);
+  bool isImagePasteEnabled() const;
+
+signals:
+  void imagePasted(const QImage& image);
+  void imagePasteRejected(ImagePasteRejection reason);
+
+protected:
+  bool canInsertFromMimeData(const QMimeData* source) const override;
+  void insertFromMimeData(const QMimeData* source) override;
+
+private:
   EmojiHighlighter* highlighter = nullptr;
   bool m_imagePasteEnabled = true;
 };

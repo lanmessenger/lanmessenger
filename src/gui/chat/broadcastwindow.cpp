@@ -49,6 +49,8 @@ lmcBroadcastWindow::lmcBroadcastWindow(QWidget* parent)
           this, &lmcBroadcastWindow::tvUserList_itemChanged);
   connect(ui.btnSend, &QAbstractButton::clicked, this, &lmcBroadcastWindow::btnSend_clicked);
 
+  ui.txtMessage->setImagePasteEnabled(false);
+
   //	event filters for handling keyboard input
   ui.txtMessage->installEventFilter(this);
   ui.tvUserList->installEventFilter(this);

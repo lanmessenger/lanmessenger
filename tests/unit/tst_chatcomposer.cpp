@@ -37,6 +37,17 @@ public:
   }
 };
 
+ChatComposerEdit::ImagePasteRejection rejectionReason(const QSignalSpy& spy, int index = 0) {
+  return qvariant_cast<ChatComposerEdit::ImagePasteRejection>(spy.at(index).at(0));
+}
+
+void dropMimeOnComposer(ChatComposerEdit& edit, const QMimeData& mime) {
+  QDragEnterEvent enter(QPoint(10, 10), Qt::CopyAction, &mime, Qt::LeftButton, Qt::NoModifier);
+  QCoreApplication::sendEvent(edit.viewport(), &enter);
+  QDropEvent drop(QPointF(10, 10), Qt::CopyAction, &mime, Qt::LeftButton, Qt::NoModifier);
+  QCoreApplication::sendEvent(edit.viewport(), &drop);
+}
+
 User makeUser(const QString& id, const QString& name, uint caps) {
   return User(id, QStringLiteral("1.0"), QStringLiteral("127.0.0.1"), name, QStringLiteral("chat"),
               QStringLiteral("General"), 0, QString(), QString(), QString::number(caps));
@@ -129,6 +140,7 @@ private slots:
   void baseFontSyncsHighlighter();
   void pointSizeKeepsFamily();
   void allWindowsUseComposer();
+  void multiUserWindowsRejectImagesSilently();
 };
 
 void TstChatComposer::htmlPasteKeepsComposerFormat() {
@@ -247,6 +259,7 @@ void TstChatComposer::oversizeNativeRejected() {
   edit.insertMime(&mime);
   QCOMPARE(pastedSpy.count(), 0);
   QCOMPARE(rejectedSpy.count(), 1);
+  QVERIFY(rejectionReason(rejectedSpy) == ChatComposerEdit::ImagePasteRejection::TooLarge);
   QVERIFY(edit.document()->isEmpty());
 }
 
@@ -305,6 +318,7 @@ void TstChatComposer::brokenImageFormatRejected() {
   edit.insertMime(&mime);
   QCOMPARE(pastedSpy.count(), 0);
   QCOMPARE(rejectedSpy.count(), 1);
+  QVERIFY(rejectionReason(rejectedSpy) == ChatComposerEdit::ImagePasteRejection::InvalidImage);
   QVERIFY(edit.document()->isEmpty());
   QVERIFY(edit.toPlainText().isEmpty());
 }
@@ -370,6 +384,7 @@ void TstChatComposer::imagePasteDisabledEmitsRejected() {
   edit.insertMime(&mime);
   QCOMPARE(pastedSpy.count(), 0);
   QCOMPARE(rejectedSpy.count(), 1);
+  QVERIFY(rejectionReason(rejectedSpy) == ChatComposerEdit::ImagePasteRejection::Disabled);
   QVERIFY(edit.document()->isEmpty());
 }
 
@@ -590,6 +605,41 @@ void TstChatComposer::allWindowsUseComposer() {
   QCOMPARE(chatComposer->composerBaseFamily(), chatComposer->font().family());
   QCOMPARE(roomComposer->composerBaseFamily(), roomComposer->font().family());
   QCOMPARE(broadcastComposer->composerBaseFamily(), broadcastComposer->font().family());
+}
+
+void TstChatComposer::multiUserWindowsRejectImagesSilently() {
+  //  Broadcast/group windows disable image paste and listen to nothing:
+  //  a dropped image inserts nothing, accompanying text still lands.
+  //  The silence itself is the decision tracked in
+  //  todo/chat-image-paste-hint-multiuser.md.
+  User local = makeUser(QStringLiteral("me"), QStringLiteral("Me"), UC_File | UC_Folder);
+
+  lmcChatRoomWindow room;
+  room.init(&local, true);
+  lmcBroadcastWindow broadcast;
+  broadcast.init(true);
+
+  const QList<ChatComposerEdit*> composers = {
+    room.findChild<ChatComposerEdit*>(QStringLiteral("txtMessage")),
+    broadcast.findChild<ChatComposerEdit*>(QStringLiteral("txtMessage")),
+  };
+  for(ChatComposerEdit* composer : composers) {
+    QVERIFY(composer != nullptr);
+    QVERIFY(!composer->isImagePasteEnabled());
+
+    QImage image(4, 4, QImage::Format_ARGB32);
+    image.fill(Qt::red);
+    QMimeData imageOnly;
+    imageOnly.setImageData(image);
+    dropMimeOnComposer(*composer, imageOnly);
+    QVERIFY(composer->document()->isEmpty());
+
+    QMimeData imageWithText;
+    imageWithText.setImageData(image);
+    imageWithText.setText(QStringLiteral("caption"));
+    dropMimeOnComposer(*composer, imageWithText);
+    QCOMPARE(composer->toPlainText(), QStringLiteral("caption"));
+  }
 }
 
 QTEST_MAIN(TstChatComposer)

@@ -24,8 +24,14 @@
 #include <QMimeData>
 #include <QDir>
 #include <QApplication>
+#include <QBuffer>
+#include <QImage>
+#include <QMessageBox>
+#include <QPixmap>
+#include <QPushButton>
 #include <QIcon>
 #include <QDateTime>
+#include <QtGlobal>
 #include "core/iconprovider.h"
 #include "core/shared.h"
 #include "core/settings.h"
@@ -35,6 +41,7 @@
 #include "storage/historystore.h"
 #include "messaging/xmlmessage.h"
 #include "gui/chat/chatmessageview.h"
+#include "gui/chat/chatcomposeredit.h"
 #include "gui/widgets/subcontrols.h"
 #include "gui/chat/emojipicker.h"
 #include "gui/chat/emojipickeraction.h"
@@ -55,6 +62,8 @@ lmcChatWindow::lmcChatWindow(QWidget* parent, Qt::WindowFlags flags)
   pMessageLog = new ChatMessageView(ui.wgtLog);
   ui.logLayout->addWidget(pMessageLog);
   connect(pMessageLog, &ChatMessageView::messageSent, this, &lmcChatWindow::log_sendMessage);
+  connect(ui.txtMessage, &ChatComposerEdit::imagePasted, this, &lmcChatWindow::handleImagePaste);
+  connect(ui.txtMessage, &ChatComposerEdit::imagePasteRejected, this, &lmcChatWindow::handleImageRejected);
 
   pMessageLog->installEventFilter(this);
   ui.txtMessage->installEventFilter(this);
@@ -413,20 +422,35 @@ void lmcChatWindow::closeEvent(QCloseEvent* pEvent) {
 }
 
 void lmcChatWindow::dragEnterEvent(QDragEnterEvent* pEvent) {
-  if(fileDropAccepted(pEvent->mimeData()))
+  if(fileDropAccepted(pEvent->mimeData()) || ChatComposerEdit::hasImageMime(pEvent->mimeData()))
     pEvent->acceptProposedAction();
 }
 
 void lmcChatWindow::dragMoveEvent(QDragMoveEvent* pEvent) {
-  if(fileDropHint(pEvent->mimeData()))
+  if(fileDropHint(pEvent->mimeData()) || ChatComposerEdit::hasImageMime(pEvent->mimeData()))
     pEvent->acceptProposedAction();
 }
 
 void lmcChatWindow::dropEvent(QDropEvent* pEvent) {
-  if(!fileDropAccepted(pEvent->mimeData()))
+  const QMimeData* pMime = pEvent->mimeData();
+  if(fileDropAccepted(pMime)) {
+    handleFileDrop(pMime);
+    pEvent->acceptProposedAction();
     return;
-  handleFileDrop(pEvent->mimeData());
-  pEvent->acceptProposedAction();
+  }
+  //  Images dropped on the log are a send gesture, like file drops:
+  //  decode via the composer's result, then confirm/reject as usual.
+  //  Accompanying text is ignored here (unlike a drop on the input).
+  if(ChatComposerEdit::hasImageMime(pMime)) {
+    const ChatComposerEdit::PastedImageResult result = ChatComposerEdit::pastedImageResult(pMime);
+    if(result.status == ChatComposerEdit::PastedImageStatus::Ok)
+      handleImagePaste(result.image);
+    else if(result.status == ChatComposerEdit::PastedImageStatus::TooLarge)
+      handleImageRejected(ChatComposerEdit::ImagePasteRejection::TooLarge);
+    else
+      handleImageRejected(ChatComposerEdit::ImagePasteRejection::InvalidImage);
+    pEvent->acceptProposedAction();
+  }
 }
 
 bool lmcChatWindow::fileDropAccepted(const QMimeData* pMime) const {
@@ -784,6 +808,123 @@ void lmcChatWindow::sendObject(MessageType type, QString* lpszPath) {
     emit messageSent(type, &userId, &xmlMessage);
   } else
     appendMessageLog(MT_Error, NULL, NULL, NULL);
+}
+
+void lmcChatWindow::handleImagePaste(const QImage& image) {
+  if(image.isNull())
+    return;
+  if(image.width() > ChatComposerEdit::kMaxPastedImageDim ||
+     image.height() > ChatComposerEdit::kMaxPastedImageDim ||
+     image.sizeInBytes() > ChatComposerEdit::kMaxPastedImageBytes) {
+    showImageError(tr("Image is too large to send."));
+    return;
+  }
+  QString reason;
+  if(!canSendImage(&reason)) {
+    showImageError(reason);
+    return;
+  }
+  const QString fileName = QStringLiteral("screenshot-%1-%2.png").arg(QDateTime::currentDateTime().toString(QStringLiteral("yyyyMMdd-HHmmsszzz")), Helper::getUuid().left(8));
+  //  Encode after confirm: no wasted work on cancelled dialogs.
+  if(!confirmImageSend(fileName, image, image.sizeInBytes()))
+    return;
+  //  Sync encode, bounded by the 64MB/10000px caps above; async offload is a tracked follow-up.
+  //  Failures from here on are post-confirmation: log row, no second dialog.
+  QByteArray pngData;
+  QBuffer buffer(&pngData);
+  if(!buffer.open(QIODevice::WriteOnly)) {
+    appendImageFailed(fileName);
+    return;
+  }
+  if(!image.save(&buffer, "PNG") || pngData.isEmpty()) {
+    appendImageFailed(fileName);
+    return;
+  }
+  buffer.close();
+  if(pngData.size() > ChatComposerEdit::kMaxPastedImageBytes) {
+    appendImageFailed(fileName, pngData.size());
+    return;
+  }
+  sendMemoryFile(fileName, pngData);
+}
+
+void lmcChatWindow::handleImageRejected(ChatComposerEdit::ImagePasteRejection reason) {
+  if(reason == ChatComposerEdit::ImagePasteRejection::TooLarge)
+    showImageError(tr("Image is too large to send."));
+  else
+    showImageError(tr("Image cannot be pasted here."));
+}
+
+bool lmcChatWindow::confirmImageSend(const QString& fileName, const QImage& image, qint64 byteSize) {
+  QMessageBox confirm(QMessageBox::Question, tr("Send image?"),
+                      tr("Send %1 (about %2, %3x%4) to %5?")
+                        .arg(fileName, Helper::formatSize(byteSize))
+                        .arg(image.width())
+                        .arg(image.height())
+                        .arg(peerNames.value(peerId)),
+                      QMessageBox::NoButton, this);
+  const QImage preview = image.scaledToWidth(256, Qt::SmoothTransformation);
+  confirm.setIconPixmap(QPixmap::fromImage(preview));
+  QPushButton* sendButton = confirm.addButton(tr("Send"), QMessageBox::AcceptRole);
+  confirm.addButton(QMessageBox::Cancel);
+  confirm.setDefaultButton(QMessageBox::Cancel);
+  confirm.exec();
+  return confirm.clickedButton() == sendButton;
+}
+
+bool lmcChatWindow::canSendImage(QString* reason) {
+  Q_ASSERT(reason != nullptr);
+  if(!reason)
+    return false;
+  //  Defensive: groupMode is never set on this (1-1 only) window today.
+  if(groupMode) {
+    *reason = tr("Images cannot be sent in group chats.");
+    return false;
+  }
+  if(!bConnected) {
+    *reason = tr("You are no longer connected.");
+    return false;
+  }
+  if((peerCaps.value(peerId) & UC_File) != UC_File) {
+    *reason = tr("This peer does not support file transfer.");
+    return false;
+  }
+  if(peerIds.value(peerId).isEmpty()) {
+    *reason = tr("Cannot determine the recipient.");
+    return false;
+  }
+  return true;
+}
+
+void lmcChatWindow::showImageError(const QString& reason) {
+  QMessageBox::warning(this, tr("Cannot send image"), reason);
+}
+
+void lmcChatWindow::appendImageFailed(const QString& fileName, qint64 size) {
+  //  Same shape as lmcMessaging::emitMemoryFailed, for failures that happen
+  //  in this window after confirmation and never reach the messaging layer.
+  XmlMessage failed;
+  failed.addData(XN_FILENAME, fileName);
+  if(size >= 0)
+    failed.addData(XN_FILESIZE, QString::number(size));
+  failed.addData(XN_MESSAGE, fileName);
+  QString userId = peerIds.value(peerId);
+  QString userName = peerNames.value(peerId);
+  appendMessageLog(MT_Failed, &userId, &userName, &failed);
+}
+
+void lmcChatWindow::sendMemoryFile(const QString& fileName, const QByteArray& data) {
+  QString reason;
+  if(fileName.isEmpty() || data.isEmpty()) {
+    appendImageFailed(fileName);
+    return;
+  }
+  //  Recheck after the confirm dialog: the peer may have gone away.
+  if(!canSendImage(&reason)) {
+    appendImageFailed(fileName, data.size());
+    return;
+  }
+  emit memoryFileRequested(peerIds.value(peerId), fileName, data);
 }
 
 void lmcChatWindow::processFileOp(XmlMessage* pMessage) {

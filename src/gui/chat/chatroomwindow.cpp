@@ -56,6 +56,7 @@ lmcChatRoomWindow::lmcChatRoomWindow(QWidget* parent)
 
   pMessageLog->installEventFilter(this);
   ui.tvUserList->installEventFilter(this);
+  ui.txtMessage->setImagePasteEnabled(false);
   ui.txtMessage->installEventFilter(this);
   ui.btnSend->installEventFilter(this);
   connect(ui.btnSend, &QAbstractButton::clicked, this, &lmcChatRoomWindow::btnSend_clicked);

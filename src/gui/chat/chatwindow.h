@@ -4,12 +4,15 @@
 #pragma once
 
 #include <QWidget>
+#include <QByteArray>
+#include <QImage>
 #include <QString>
 #include <QHash>
 #include <QColor>
 #include "ui_chatwindow.h"
 #include "core/definitions.h"
 #include "chatdefinitions.h"
+#include "gui/chat/chatcomposeredit.h"
 
 struct User;
 class XmlMessage;
@@ -55,6 +58,7 @@ public:
 
 signals:
   void messageSent(MessageType type, QString* lpszUserId, XmlMessage* pMessage);
+  void memoryFileRequested(const QString& userId, const QString& fileName, const QByteArray& data);
   void showHistory(void);
   void showTransfers(void);
   void closed(QString* lpszUserId);
@@ -66,6 +70,12 @@ protected:
   void dragEnterEvent(QDragEnterEvent* pEvent);
   void dragMoveEvent(QDragMoveEvent* pEvent);
   void dropEvent(QDropEvent* pEvent);
+
+  //  Pre-confirmation image failures warn in a dialog (the confirmation
+  //  itself is modal too); tests override both hooks. Post-confirmation
+  //  failures go to the message log instead.
+  virtual bool confirmImageSend(const QString& fileName, const QImage& image, qint64 byteSize);
+  virtual void showImageError(const QString& reason);
 
 private slots:
   void btnFont_clicked(void);
@@ -79,6 +89,8 @@ private slots:
   void emojiAction_triggered(void);
   void log_sendMessage(MessageType type, QString* lpszUserId, XmlMessage* pMessage);
   void checkChatState(void);
+  void handleImagePaste(const QImage& image);
+  void handleImageRejected(ChatComposerEdit::ImagePasteRejection reason);
 
 private:
   void createEmojiMenu(void);
@@ -88,6 +100,9 @@ private:
   void sendFile(QString* lpszFilePath);
   void sendFolder(QString* lpszFolderPath);
   void sendObject(MessageType type, QString* lpszPath);
+  void sendMemoryFile(const QString& fileName, const QByteArray& data);
+  bool canSendImage(QString* reason);
+  void appendImageFailed(const QString& fileName, qint64 size = -1);
   void processFileOp(XmlMessage* pMessage);
   void appendMessageLog(MessageType type, QString* lpszUserId, QString* lpszUserName, XmlMessage* pMessage);
   void updateFileMessage(FileMode mode, FileOp op, QString fileId);

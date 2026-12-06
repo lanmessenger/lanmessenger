@@ -941,6 +941,7 @@ void lmcCore::createChatWindow(QString* lpszUserId) {
   User* pLocalUser = pMessaging->localUser;
   User* pRemoteUser = pMessaging->getUser(lpszUserId);
   connect(pChatWindow, &lmcChatWindow::messageSent, this, &lmcCore::sendMessage);
+  connect(pChatWindow, &lmcChatWindow::memoryFileRequested, this, &lmcCore::sendMemoryFile);
   connect(pChatWindow, &lmcChatWindow::showHistory, this, &lmcCore::showHistory);
   connect(pChatWindow, &lmcChatWindow::showTransfers, this, &lmcCore::showTransfers);
   connect(pChatWindow, &lmcChatWindow::closed, this, &lmcCore::chatWindow_closed);

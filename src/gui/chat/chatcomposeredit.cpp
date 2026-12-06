@@ -12,23 +12,6 @@
 #include "gui/chat/chathelper.h"
 #include "gui/chat/emojihighlighter.h"
 
-namespace {
-
-//  Hot path: format check only, no decode.
-bool hasImageFormat(const QMimeData* source) {
-  if(!source)
-    return false;
-  if(source->hasImage())
-    return true;
-  for(const QString& format : source->formats()) {
-    if(format.startsWith(QStringLiteral("image/"), Qt::CaseInsensitive))
-      return true;
-  }
-  return false;
-}
-
-} // namespace
-
 ChatComposerEdit::ChatComposerEdit(QWidget* parent)
     : QTextEdit(parent) {
   //  The .ui files set this too; keep it here for code-built widgets.
@@ -81,6 +64,19 @@ void ChatComposerEdit::setImagePasteEnabled(bool enabled) {
 
 bool ChatComposerEdit::isImagePasteEnabled() const {
   return m_imagePasteEnabled;
+}
+
+bool ChatComposerEdit::hasImageMime(const QMimeData* source) {
+  //  Hot path: format check only, no decode.
+  if(!source)
+    return false;
+  if(source->hasImage())
+    return true;
+  for(const QString& format : source->formats()) {
+    if(format.startsWith(QStringLiteral("image/"), Qt::CaseInsensitive))
+      return true;
+  }
+  return false;
 }
 
 bool ChatComposerEdit::hasPastedImage(const QMimeData* source) {
@@ -191,14 +187,14 @@ QString composerInsertText(const QMimeData* source) {
 bool ChatComposerEdit::canInsertFromMimeData(const QMimeData* source) const {
   if(!source)
     return false;
-  if(hasImageFormat(source) && !m_imagePasteEnabled) {
+  if(hasImageMime(source) && !m_imagePasteEnabled) {
     if(!composerInsertText(source).isEmpty())
       return true;
     return false;
   }
   //  An image paste always has a visible effect (text/file/error).
   //  Broken image/* is accepted here but rejected on insert (hot path).
-  if(hasImageFormat(source))
+  if(hasImageMime(source))
     return true;
   if(!composerInsertText(source).isEmpty())
     return true;
@@ -215,9 +211,9 @@ void ChatComposerEdit::insertFromMimeData(const QMimeData* source) {
     if(!text.isEmpty())
       insertPlainText(text);
   };
-  if(!m_imagePasteEnabled && hasImageFormat(source)) {
+  if(!m_imagePasteEnabled && hasImageMime(source)) {
     insertText();
-    emit imagePasteRejected();
+    emit imagePasteRejected(ImagePasteRejection::Disabled);
     return;
   }
   //  One decode; keep the text, the window owns the file/error decision.
@@ -227,10 +223,15 @@ void ChatComposerEdit::insertFromMimeData(const QMimeData* source) {
     emit imagePasted(result.image);
     return;
   }
-  //  Broken image/* is rejected like oversize; surviving text is kept.
-  if(result.status == PastedImageStatus::TooLarge || hasImageFormat(source)) {
+  //  Oversize and broken image/* are both rejected; surviving text is kept.
+  if(result.status == PastedImageStatus::TooLarge) {
     insertText();
-    emit imagePasteRejected();
+    emit imagePasteRejected(ImagePasteRejection::TooLarge);
+    return;
+  }
+  if(hasImageMime(source)) {
+    insertText();
+    emit imagePasteRejected(ImagePasteRejection::InvalidImage);
     return;
   }
   const QString text = composerInsertText(source);
