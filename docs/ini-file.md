@@ -191,7 +191,7 @@ empty.
 | `AutoFile` | bool, `false` | Accept incoming files automatically. |
 | `AutoShow` | bool, `true` | Open the transfer window automatically on activity. |
 | `FileTop` | bool, `false` | `true` shows newest transfers at the top, `false` at the bottom. |
-| `StoragePath` | path, empty | Download directory. Empty means `LAN Messenger` inside the Downloads folder; under Flatpak it means `LAN Messenger` inside the app data dir. |
+| `StoragePath` | path, empty | Download directory. Empty means `LAN Messenger` inside the Downloads folder; if Downloads is missing, Flatpak falls back to `LAN Messenger` inside the app data dir, elsewhere to Documents/home. |
 
 ## Appearance
 

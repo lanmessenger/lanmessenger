@@ -82,19 +82,17 @@ public:
     const QString custom = settings.value(IDS_FILESTORAGEPATH).toString();
     if(!custom.isEmpty())
       return custom;
-    // Flatpak: app-private data dir (no static permissions needed).
-    // Elsewhere: Downloads, then Documents, then home.
-    // DownloadLocation can be empty on minimal setups without XDG user-dirs:
-    // fall back down the chain, never to the filesystem root.
-    QString base;
-    if(lmc::isFlatpak())
-      base = QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation);
-    else
-      base = QStandardPaths::writableLocation(QStandardPaths::DownloadLocation);
-    if(base.isEmpty())
-      base = QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation);
-    if(base.isEmpty())
-      base = QDir::homePath();
+    // DownloadLocation can be empty on setups without XDG user-dirs.
+    QString base = QStandardPaths::writableLocation(QStandardPaths::DownloadLocation);
+    if(base.isEmpty()) {
+      if(lmc::isFlatpak())
+        base = QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation);
+      else {
+        base = QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation);
+        if(base.isEmpty())
+          base = QDir::homePath();
+      }
+    }
     if(base.isEmpty())
       return QString();
     return QDir::toNativeSeparators(base + "/" SL_FILESTORAGEDIR);
