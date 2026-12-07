@@ -1,10 +1,11 @@
 cmake_minimum_required(VERSION 3.16)
 
-project(lmc VERSION 2.0.0 LANGUAGES CXX)
+project(lmc LANGUAGES CXX)
 
-# Display version: git tag (vX.Y.Z) via -DLMC_VERSION, else 0.0.0.
-# Windows numeric stamps derive from this in src/CMakeLists.txt.
-set(LMC_VERSION "0.0.0" CACHE STRING "Application display version (defaults to git tag)")
+# Display version, hardcoded per release.
+# CI injects the same value via -D (hook + release.yml enforce equality);
+# Flatpak release builds use this hardcoded value (no -D there).
+set(LMC_VERSION "1.3.35" CACHE STRING "Application display version")
 # Single accepted format: no leading v (tags are vX.Y.Z, pass X.Y.Z).
 if(LMC_VERSION MATCHES "^[vV]")
   message(FATAL_ERROR "LMC_VERSION '${LMC_VERSION}' must not have a leading v (tags are vX.Y.Z, pass X.Y.Z)")

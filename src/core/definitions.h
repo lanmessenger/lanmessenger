@@ -12,7 +12,7 @@
 #define IDA_PRODUCT "lmc"
 #define IDA_COMPANY "lmc"
 #endif
-//	Injected by CMake from the git tag (-DLMC_VERSION); 0.0.0 means missing.
+//	From CMake LMC_VERSION (hardcoded release, -D override for nightly).
 #ifndef IDA_VERSION
 #define IDA_VERSION "0.0.0"
 #endif

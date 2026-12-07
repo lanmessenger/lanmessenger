@@ -35,24 +35,34 @@ jobs:
           fi
           echo "version=$ver" >> "$GITHUB_OUTPUT"
 
-  check-branch:
+  check:
+    needs: [version]
     runs-on: ubuntu-24.04
     outputs:
-      on_master: ${{ steps.check.outputs.on_master }}
+      on_master: ${{ steps.branch.outputs.on_master }}
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      - id: check
+      - id: branch
         run: |
           if git merge-base --is-ancestor "$GITHUB_SHA" origin/master; then
             echo "on_master=true" >> "$GITHUB_OUTPUT"
           else
             echo "on_master=false" >> "$GITHUB_OUTPUT"
           fi
+      - name: Tag == CMakeLists == metainfo
+        env:
+          VER: ${{ needs.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          hard="$(sed -n 's/^set(LMC_VERSION "\([^"]*\)".*/\1/p' CMakeLists.txt)"
+          [ "$hard" = "$VER" ] || { echo "version $VER != CMakeLists LMC_VERSION $hard" >&2; exit 1; }
+          meta="$(grep -o '<release version="[^"]*"' setup/linux/package/usr/share/metainfo/io.github.lanmessenger.lmc.metainfo.xml | head -1 | cut -d'"' -f2)"
+          [ "$meta" = "$VER" ] || { echo "version $VER != metainfo release $meta" >&2; exit 1; }
 
   build:
-    needs: [version, check-branch]
+    needs: [version, check]
     uses: ./.github/workflows/build.yml
     with:
       artifacts: release+test
@@ -62,7 +72,7 @@ jobs:
   # Honest behavioral gate: full Robot suite against the vcpkg-linked test
   # layout built above (skip-build: same run, same artifact names).
   e2e:
-    needs: [version, check-branch, build]
+    needs: [version, check, build]
     permissions:
       contents: read
       actions: read
@@ -73,38 +83,38 @@ jobs:
       skip-build: true
 
   smoke-windows-installer:
-    needs: [version, check-branch, build]
+    needs: [version, check, build]
     uses: ./.github/workflows/verify-nsis.yml
 
   smoke-linux-deb:
-    needs: [version, check-branch, build]
+    needs: [version, check, build]
     uses: ./.github/workflows/verify-deb.yml
 
   smoke-linux-rpm:
-    needs: [version, check-branch, build]
+    needs: [version, check, build]
     uses: ./.github/workflows/verify-rpm.yml
 
   smoke-linux-arch:
-    needs: [version, check-branch, build]
+    needs: [version, check, build]
     uses: ./.github/workflows/verify-arch.yml
 
   smoke-macos-x86_64-dmg:
-    needs: [version, check-branch, build]
+    needs: [version, check, build]
     uses: ./.github/workflows/verify-dmg.yml
     with:
       arch-suffix: x86_64
       runs-on: macos-15-intel
 
   smoke-macos-arm64-dmg:
-    needs: [version, check-branch, build]
+    needs: [version, check, build]
     uses: ./.github/workflows/verify-dmg.yml
     with:
       arch-suffix: arm64
       runs-on: macos-15
 
   publish:
-    needs: [version, check-branch, build, e2e, smoke-windows-installer, smoke-linux-deb, smoke-linux-rpm, smoke-linux-arch, smoke-macos-x86_64-dmg, smoke-macos-arm64-dmg]
-    if: needs.check-branch.outputs.on_master == 'true' && (github.ref_type == 'tag' || inputs.publish == true)
+    needs: [version, check, build, e2e, smoke-windows-installer, smoke-linux-deb, smoke-linux-rpm, smoke-linux-arch, smoke-macos-x86_64-dmg, smoke-macos-arm64-dmg]
+    if: needs.check.outputs.on_master == 'true' && (github.ref_type == 'tag' || inputs.publish == true)
     runs-on: ubuntu-24.04
     permissions:
       contents: write

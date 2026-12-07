@@ -26,3 +26,6 @@ modules:
         url: https://github.com/lanmessenger/lanmessenger.git
         tag: @TAG@
         commit: @COMMIT@
+x-checker-data:
+  type: git
+  tag-pattern: ^v(\d+\.\d+\.\d+)$
