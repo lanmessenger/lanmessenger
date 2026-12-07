@@ -863,7 +863,10 @@ bool lmcChatWindow::confirmImageSend(const QString& fileName, const QImage& imag
                         .arg(image.height())
                         .arg(peerNames.value(peerId)),
                       QMessageBox::NoButton, this);
-  const QImage preview = image.scaledToWidth(256, Qt::SmoothTransformation);
+  static constexpr int kPreviewMaxSide = 256;
+  QImage preview = image;
+  if(preview.width() > kPreviewMaxSide || preview.height() > kPreviewMaxSide)
+    preview = preview.scaled(kPreviewMaxSide, kPreviewMaxSide, Qt::KeepAspectRatio, Qt::SmoothTransformation);
   confirm.setIconPixmap(QPixmap::fromImage(preview));
   QPushButton* sendButton = confirm.addButton(tr("Send"), QMessageBox::AcceptRole);
   confirm.addButton(QMessageBox::Cancel);
