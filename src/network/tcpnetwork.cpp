@@ -238,11 +238,6 @@ void lmcTcpNetwork::initSendMemoryFile(QString* lpszReceiverId, QString* lpszAdd
               qPrintable(*lpszFileId));
     return;
   }
-  if(fileData.isEmpty()) {
-    qCWarning(lmcNetTcp(), "Memory file send with empty payload rejected for %s",
-              qPrintable(*lpszFileId));
-    return;
-  }
   int peerPort = nPort > 0 ? nPort : IDS_TCPPORT_LEGACY_VAL;
   qCInfo(lmcNetTcp(), "%s",
          qPrintable("Sending memory file " + *lpszFileId + " to user " + *lpszReceiverId + " at " +

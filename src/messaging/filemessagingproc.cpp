@@ -180,9 +180,8 @@ void lmcMessaging::sendFileData(QString userId, const QString& fileName, const Q
     emitMemoryFailed(&userId, fileName);
     return;
   }
-  if(userId.isEmpty() || fileName.isEmpty() || data.isEmpty()) {
-    qCWarning(lmcMsg(), "Memory file not sent: empty userId/fileName/data");
-    // Empty payload is meaningless for memory files; 0-byte support is a separate follow-up.
+  if(userId.isEmpty() || fileName.isEmpty()) {
+    qCWarning(lmcMsg(), "Memory file not sent: empty userId/fileName");
     emitMemoryFailed(&userId, fileName);
     return;
   }
@@ -225,7 +224,6 @@ void lmcMessaging::sendFileData(QString userId, const QString& fileName, const Q
                      FO_Request, FT_Normal);
   transfer.memoryData = data;
   transfer.hasMemory = true;
-  Q_ASSERT(!transfer.memoryData.isEmpty());
   fileList.append(transfer);
 
   XmlMessage request;

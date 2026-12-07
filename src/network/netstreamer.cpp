@@ -115,6 +115,9 @@ void FileSender::disconnected(void) {
   }
 
   if(active) {
+    active = false;
+    if(timer)
+      timer->stop();
     QString data;
     emit progressUpdated(FM_Send, FO_Error, type, &id, &peerId, &data);
   }
@@ -191,9 +194,19 @@ void FileSender::sendFile(void) {
     memDevice = nullptr;
   }
   if(fileSize == 0) {
-    socket->close();
-    QString data;
-    emit progressUpdated(FM_Send, FO_Error, type, &id, &peerId, &data);
+    if(socket->state() != QAbstractSocket::ConnectedState) {
+      QString data;
+      emit progressUpdated(FM_Send, FO_Error, type, &id, &peerId, &data);
+      return;
+    }
+    if(!isMemory && !QFile::exists(filePath)) {
+      socket->close();
+      QString data;
+      emit progressUpdated(FM_Send, FO_Error, type, &id, &peerId, &data);
+      return;
+    }
+    finishing = true;
+    socket->disconnectFromHost();
     return;
   }
   if(isMemory) {
@@ -278,6 +291,15 @@ void FileReceiver::init(QTcpSocket* socket) {
     this->socket->deleteLater();
     this->socket = nullptr;
   }
+  if(fileSize < 0) {
+    qCWarning(lmcNetTcp(), "File receive with negative size for %s from user %s rejected",
+              qPrintable(id), qPrintable(peerId));
+    socket->abort();
+    socket->deleteLater();
+    QString data;
+    emit progressUpdated(FM_Receive, FO_Error, type, &id, &peerId, &data);
+    return;
+  }
   this->socket = socket;
   //	Same as MsgStream::init: server-owned socket dies with the receiver.
   socket->setParent(this);
@@ -308,10 +330,22 @@ void FileReceiver::stop(void) {
 }
 
 void FileReceiver::disconnected(void) {
-  if(active) {
-    QString data;
-    emit progressUpdated(FM_Receive, FO_Error, type, &id, &peerId, &data);
+  if(!active || !file)
+    return;
+  active = false;
+  if(timer)
+    timer->stop();
+  if(fileSize >= 0 && file->pos() >= fileSize) {
+    if(file->isOpen())
+      file->close();
+    emit progressUpdated(FM_Receive, FO_Complete, type, &id, &peerId, &filePath);
+    return;
   }
+  QString data;
+  if(file->isOpen())
+    file->close();
+  QFile::remove(filePath);
+  emit progressUpdated(FM_Receive, FO_Error, type, &id, &peerId, &data);
 }
 
 void FileReceiver::readyRead(void) {
