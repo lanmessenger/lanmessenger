@@ -71,20 +71,15 @@ void lmcNetwork::start(void) {
 
   pUdpNetwork->setCrypto(pCrypto);
   pTcpNetwork->setCrypto(pCrypto);
-  if(isConnected) {
-    pUdpNetwork->setMulticastInterface(networkInterface);
-    pUdpNetwork->setIPAddress(ipAddress, subnetMask);
-    pUdpNetwork->start();
-    pTcpNetwork->setIPAddress(ipAddress);
-    pTcpNetwork->start();
-    canReceive = pUdpNetwork->canReceive;
-  }
+  if(isConnected)
+    startTransports();
 }
 
 void lmcNetwork::suspend(void) {
   // NB: pWebNetwork is internet, not LAN — leave it running on transient loss
   pUdpNetwork->suspend();
   pTcpNetwork->suspend();
+  canReceive = false;
 }
 
 void lmcNetwork::stop(void) {
@@ -184,32 +179,64 @@ void lmcNetwork::settingsChanged(void) {
 }
 
 void lmcNetwork::timer_timeout(void) {
-  bool prev = isConnected;
+  NetLinkState prev{isConnected, ipAddress, subnetMask, interfaceName};
   isConnected = getIPAddress();
+  NetLinkState now{isConnected, ipAddress, subnetMask, interfaceName};
 
-  if(prev != isConnected) {
-    qCInfo(lmcNet(), "%s",
-           qPrintable("Network interface selected: " +
-                      (networkInterface.isValid() ? networkInterface.humanReadableName() : QStringLiteral("None"))));
-    qCInfo(lmcNet(), "%s", qPrintable("IP address obtained: " + (ipAddress.isEmpty() ? QStringLiteral("NULL") : ipAddress)));
-    qCInfo(lmcNet(), "%s",
-           qPrintable("Subnet mask obtained: " + (subnetMask.isEmpty() ? QStringLiteral("NULL") : subnetMask)));
-    qCInfo(lmcNet(), "%s",
-           qPrintable("Connection status: " +
-                      (isConnected ? QStringLiteral("OK") : QStringLiteral("Fail"))));
+  const NetPollAction action = pollAction(prev, now);
+  if(action == NetPollAction::Noop)
+    return;
 
-    if(isConnected) {
-      pUdpNetwork->setMulticastInterface(networkInterface);
-      pUdpNetwork->setIPAddress(ipAddress, subnetMask);
-      pUdpNetwork->start();
-      pTcpNetwork->setIPAddress(ipAddress);
-      pTcpNetwork->start();
-      canReceive = pUdpNetwork->canReceive;
-    } else {
-      suspend();
-    }
-    emit connectionStateChanged();
+  qCInfo(lmcNet(), "%s",
+         qPrintable("Network interface selected: " +
+                    (networkInterface.isValid() ? networkInterface.humanReadableName() : QStringLiteral("None"))));
+  qCInfo(lmcNet(), "%s", qPrintable("IP address obtained: " + (ipAddress.isEmpty() ? QStringLiteral("NULL") : ipAddress)));
+  qCInfo(lmcNet(), "%s",
+         qPrintable("Subnet mask obtained: " + (subnetMask.isEmpty() ? QStringLiteral("NULL") : subnetMask)));
+  qCInfo(lmcNet(), "%s",
+         qPrintable("Connection status: " +
+                    (isConnected ? QStringLiteral("OK") : QStringLiteral("Fail"))));
+
+  switch(action) {
+  case NetPollAction::Start:
+    startTransports();
+    break;
+  case NetPollAction::Suspend:
+    suspend();
+    break;
+  case NetPollAction::Reconnect:
+    //	Address moved under a live connection (DHCP, switch, sub-tick flap).
+    //	suspend() first: start() over live sockets double-connects readyRead
+    //	and fails the bind.
+    qCInfo(lmcNet(), "%s",
+           qPrintable("Network address changed: " + prev.iface + " " + prev.ip + " -> " +
+                      interfaceName + " " + ipAddress));
+    suspend();
+    startTransports();
+    break;
+  case NetPollAction::Noop:
+    break; // handled above; keeps -Wswitch quiet
   }
+  emit connectionStateChanged();
+}
+
+void lmcNetwork::startTransports(void) {
+  pUdpNetwork->setMulticastInterface(networkInterface);
+  pUdpNetwork->setIPAddress(ipAddress, subnetMask);
+  pUdpNetwork->start();
+  pTcpNetwork->setIPAddress(ipAddress);
+  pTcpNetwork->start();
+  canReceive = pUdpNetwork->canReceive;
+}
+
+lmcNetwork::NetPollAction lmcNetwork::pollAction(const NetLinkState& prev, const NetLinkState& now) {
+  if(!prev.connected && now.connected)
+    return NetPollAction::Start;
+  if(prev.connected && !now.connected)
+    return NetPollAction::Suspend;
+  if(now.connected && (now.ip != prev.ip || now.mask != prev.mask || now.iface != prev.iface))
+    return NetPollAction::Reconnect;
+  return NetPollAction::Noop;
 }
 
 void lmcNetwork::udp_receiveBroadcast(DatagramHeader* pHeader, QString* lpszData) {

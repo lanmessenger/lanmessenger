@@ -23,6 +23,25 @@ class lmcNetwork : public QObject {
   Q_OBJECT
 
 public:
+  // Observed link state for one poll tick: pure value, no I/O.
+  struct NetLinkState {
+    bool connected = false;
+    QString ip;
+    QString mask;
+    QString iface;
+  };
+
+  // Timer decision, pure: unit-testable without interfaces or sockets.
+  // Each value is a complete action, the caller only dispatches.
+  enum class NetPollAction {
+    Noop,
+    Start,
+    Suspend,
+    Reconnect
+  };
+
+  static NetPollAction pollAction(const NetLinkState& prev, const NetLinkState& now);
+
   lmcNetwork(void);
   ~lmcNetwork(void);
 
@@ -78,6 +97,7 @@ private:
   bool getNetworkInterface(QNetworkInterface* pNetworkInterface);
   bool isInterfaceUp(QNetworkInterface* pNetworkInterface);
   bool getNetworkAddressEntry(QNetworkAddressEntry* pAddressEntry);
+  void startTransports(void);
 
   struct NetworkAdapter {
     QString name;

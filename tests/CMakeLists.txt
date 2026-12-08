@@ -157,6 +157,10 @@ set_tests_properties(tcphandshake PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscr
 lmc_add_unit_test(shared unit/tst_shared.cpp)
 set_tests_properties(shared PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 
+# Network poll decision (pure): no reconnect loops on stable/flapping input.
+lmc_add_unit_test(netpoll unit/tst_netpoll.cpp)
+set_tests_properties(netpoll PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+
 # Aggregate for CI: `cmake --build build --target lmc_unit_tests` builds every
 # unit test without listing them in build.yml. This aggregate itself is not
 # part of ALL; the tst_* executables stay in ALL as before. `package-local`
