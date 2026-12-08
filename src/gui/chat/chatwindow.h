@@ -118,7 +118,6 @@ private:
   QString peerId;
   QString localName;
   QHash<QString, QString> peerNames;
-  QHash<QString, QString> peerStatuses;
   QHash<QString, uint> peerCaps;
   User* pLocalUser;
   QString lastUserId;

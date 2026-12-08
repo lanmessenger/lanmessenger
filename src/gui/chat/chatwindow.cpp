@@ -76,7 +76,6 @@ lmcChatWindow::lmcChatWindow(QWidget* parent, Qt::WindowFlags flags)
   localName = QString();
   peerIds.clear();
   peerNames.clear();
-  peerStatuses.clear();
   peerCaps.clear();
   threadId = QString();
   groupMode = false;
@@ -98,7 +97,6 @@ void lmcChatWindow::init(User* pLocalUser, User* pRemoteUser, bool connected) {
   peerId = pRemoteUser->id;
   peerIds.insert(peerId, pRemoteUser->id);
   peerNames.insert(peerId, pRemoteUser->name);
-  peerStatuses.insert(peerId, pRemoteUser->status);
   peerCaps.insert(peerId, pRemoteUser->caps);
 
   this->pLocalUser = pLocalUser;
@@ -247,7 +245,6 @@ void lmcChatWindow::receiveMessage(MessageType type, QString* lpszUserId, XmlMes
     statusType[statusIndex] == StatusTypeOffline ? showStatus(IT_Offline, true) : showStatus(IT_Offline, false);
     statusType[statusIndex] == StatusTypeBusy ? showStatus(IT_Busy, true) : showStatus(IT_Busy, false);
     statusType[statusIndex] == StatusTypeAway ? showStatus(IT_Away, true) : showStatus(IT_Away, false);
-    peerStatuses.insert(senderId, data);
     break;
   case MT_Avatar:
     data = pMessage->data(XN_FILEPATH);
