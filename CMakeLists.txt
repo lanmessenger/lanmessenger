@@ -5,7 +5,7 @@ project(lmc LANGUAGES CXX)
 # Display version, hardcoded per release.
 # CI injects the same value via -D (hook + release.yml enforce equality);
 # Flatpak release builds use this hardcoded value (no -D there).
-set(LMC_VERSION "1.3.37" CACHE STRING "Application display version")
+set(LMC_VERSION "1.3.39" CACHE STRING "Application display version")
 # Single accepted format: no leading v (tags are vX.Y.Z, pass X.Y.Z).
 if(LMC_VERSION MATCHES "^[vV]")
   message(FATAL_ERROR "LMC_VERSION '${LMC_VERSION}' must not have a leading v (tags are vX.Y.Z, pass X.Y.Z)")
