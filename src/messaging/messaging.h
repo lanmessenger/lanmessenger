@@ -159,6 +159,8 @@ public:
   void sendBroadcast(MessageType type, XmlMessage* pMessage);
   void sendMessage(MessageType type, QString* lpszUserId, XmlMessage* pMessage);
   void sendFileData(QString userId, const QString& fileName, const QByteArray& data);
+  static bool matchFileTransfer(const TransFile& entry, FileMode mode, const QString& userId,
+                                const QString& fileId);
   static bool findMemoryFileData(const QList<TransFile>& files, const QString& fileId,
                                  const QString& userId, QByteArray* outData);
   static int countMemoryTransfers(const QList<TransFile>& files, const QString& userId);

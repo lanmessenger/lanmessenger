@@ -139,6 +139,11 @@ void lmcMessaging::prepareFolder(MessageType type, qint64 msgId, bool retry, QSt
   }
 }
 
+bool lmcMessaging::matchFileTransfer(const TransFile& entry, FileMode mode, const QString& userId,
+                                     const QString& fileId) {
+  return entry.userId == userId && entry.id == fileId && entry.mode == mode;
+}
+
 bool lmcMessaging::findMemoryFileData(const QList<TransFile>& files, const QString& fileId,
                                       const QString& userId, QByteArray* outData) {
   for(const TransFile& entry : std::as_const(files)) {
@@ -269,13 +274,22 @@ void lmcMessaging::processFile(MessageHeader* pHeader, XmlMessage* pMessage) {
                 qPrintable(acceptId), qPrintable(acceptUser));
       break;
     }
-    const bool updated = updateFileTransfer(FM_Send, (FileOp)fileOp, &pHeader->userId, pMessage);
-    if(!updated) {
+    //  updateFileTransfer returns "should emit", false by design for
+    //  avatar/folder: check existence separately, else their Accepts look unknown.
+    bool known = false;
+    for(const TransFile& entry : std::as_const(fileList)) {
+      if(matchFileTransfer(entry, FM_Send, pHeader->userId, acceptId)) {
+        known = true;
+        break;
+      }
+    }
+    if(!known) {
       qCWarning(lmcFile(), "FO_Accept for unknown file %s from %s ignored",
                 qPrintable(pMessage->data(XN_FILEID)), qPrintable(pHeader->userId));
       break;
     }
-    emit messageReceived(pHeader->type, &pHeader->userId, pMessage);
+    if(updateFileTransfer(FM_Send, (FileOp)fileOp, &pHeader->userId, pMessage))
+      emit messageReceived(pHeader->type, &pHeader->userId, pMessage);
     szMessage = pMessage->toString();
     //  Dial the receiver's advertised port. Old peers send none
     //  (data() is null -> toInt() == 0) and we fall back to the local
@@ -362,6 +376,8 @@ bool lmcMessaging::addFileTransfer(FileMode fileMode, QString* lpszUserId, XmlMe
     fileInfo.setFile(pMessage->data(XN_FILEPATH));
     fileList.append(TransFile(fileId, QString(), *lpszUserId, fileInfo.filePath(),
                               fileInfo.fileName(), fileInfo.size(), fileMode, FO_Request, (FileType)fileType));
+    qCDebug(lmcFile(), "Queued file request %s to user %s (type=%d, mode=%d)",
+            qPrintable(fileId), qPrintable(*lpszUserId), fileType, static_cast<int>(fileMode));
     fillFileRequest(pMessage, fileId, fileInfo.fileName(), fileInfo.size(), fileMode);
     xmlMessage = pMessage->clone();
     switch(fileType) {
@@ -422,7 +438,7 @@ bool lmcMessaging::updateFileTransfer(FileMode fileMode, FileOp fileOp, QString*
   bool emitMsg = false;
   for(int index = 0; index < fileList.count(); index++) {
     TransFile transFile = fileList.at(index);
-    if(transFile.userId == *lpszUserId && transFile.id == fileId && transFile.mode == fileMode) {
+    if(matchFileTransfer(transFile, fileMode, *lpszUserId, fileId)) {
       QString filePath, fileName, folderId;
       QDir cacheDir;
       XmlMessage xmlMessage;
