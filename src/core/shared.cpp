@@ -27,7 +27,7 @@ int Helper::statusIndexFromCode(QString status) {
   for(int index = 0; index < ST_COUNT; index++)
     if(statusCode[index].compare(status) == 0)
       return index;
-  return -1;
+  return 0;
 }
 
 QString Helper::formatSize(qint64 size) {

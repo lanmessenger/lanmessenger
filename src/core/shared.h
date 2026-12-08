@@ -87,6 +87,7 @@ struct MessageHeader {
 class Helper {
 public:
   static int indexOf(const QString array[], int size, const QString& value);
+  // Unknown codes fall back to online (0).
   static int statusIndexFromCode(QString status);
   static QString formatSize(qint64 size);
   static QString getUuid(void);

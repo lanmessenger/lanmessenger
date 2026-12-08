@@ -87,8 +87,6 @@ void lmcMainWindow::init(User* pLocalUser, QList<Group>* pGroupList, bool connec
   ui.tvUserList->header()->setSectionResizeMode(0, QHeaderView::Stretch);
   btnStatus->setIconSize(QSize(20, 20));
   int index = Helper::statusIndexFromCode(pLocalUser->status);
-  //	if status is not recognized, default to available
-  index = qMax(index, 0);
   btnStatus->setIcon(IconProvider::icon(statusPic[index]));
   statusGroup->actions()[index]->setChecked(true);
   QFont font = ui.lblUserName->font();
@@ -225,8 +223,7 @@ void lmcMainWindow::addUser(User* pUser) {
   if(statusToolTip)
     pItem->setToolTip(0, lmcStrings::statusDesc()[index]);
 
-  if(index != -1)
-    pItem->setIcon(0, IconProvider::icon(statusPic[index]));
+  pItem->setIcon(0, IconProvider::icon(statusPic[index]));
 
   lmcUserTreeWidgetGroupItem* pGroupItem = (lmcUserTreeWidgetGroupItem*)getGroupItem(&pUser->group);
   pGroupItem->addChild(pItem);
@@ -473,14 +470,12 @@ void lmcMainWindow::trayExitAction_triggered(void) {
 void lmcMainWindow::statusAction_triggered(QAction* action) {
   QString status = action->data().toString();
   int index = Helper::statusIndexFromCode(status);
-  if(index != -1) {
-    btnStatus->setIcon(IconProvider::icon(statusPic[index]));
-    ui.lblStatus->setText(statusGroup->checkedAction()->text());
-    pLocalUser->status = statusCode[index];
-    pSettings->setValue(IDS_STATUS, pLocalUser->status);
+  btnStatus->setIcon(IconProvider::icon(statusPic[index]));
+  ui.lblStatus->setText(statusGroup->checkedAction()->text());
+  pLocalUser->status = statusCode[index];
+  pSettings->setValue(IDS_STATUS, pLocalUser->status);
 
-    sendMessage(MT_Status, NULL, &status);
-  }
+  sendMessage(MT_Status, NULL, &status);
 }
 
 void lmcMainWindow::avatarAction_triggered(void) {
@@ -1030,9 +1025,7 @@ void lmcMainWindow::initGroups(QList<Group>* pGroupList) {
 }
 
 void lmcMainWindow::updateStatusImage(QTreeWidgetItem* pItem, QString* lpszStatus) {
-  int index = Helper::statusIndexFromCode(*lpszStatus);
-  if(index != -1)
-    pItem->setIcon(0, IconProvider::icon(statusPic[index]));
+  pItem->setIcon(0, IconProvider::icon(statusPic[Helper::statusIndexFromCode(*lpszStatus)]));
 }
 
 void lmcMainWindow::setAvatar(QString fileName) {

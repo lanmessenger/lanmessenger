@@ -215,8 +215,7 @@ void lmcChatRoomWindow::addUser(User* pUser) {
   pItem->setData(0, SubtextRole, pUser->note);
   pItem->setText(0, pUser->name);
 
-  if(index != -1)
-    pItem->setIcon(0, IconProvider::icon(statusPic[index]));
+  pItem->setIcon(0, IconProvider::icon(statusPic[index]));
 
   lmcUserTreeWidgetGroupItem* pGroupItem = (lmcUserTreeWidgetGroupItem*)getGroupItem(&GroupId);
   pGroupItem->addChild(pItem);
@@ -803,9 +802,7 @@ QString lmcChatRoomWindow::getWindowTitle(void) {
 }
 
 void lmcChatRoomWindow::updateStatusImage(QTreeWidgetItem* pItem, QString* lpszStatus) {
-  int index = Helper::statusIndexFromCode(*lpszStatus);
-  if(index != -1)
-    pItem->setIcon(0, IconProvider::icon(statusPic[index]));
+  pItem->setIcon(0, IconProvider::icon(statusPic[Helper::statusIndexFromCode(*lpszStatus)]));
 }
 
 QTreeWidgetItem* lmcChatRoomWindow::getUserItem(QString* lpszUserId) {

@@ -15,6 +15,8 @@ private slots:
   void compareVersionsShortOrEmpty();
   void compareVersionsGarbage();
   void compareVersionsLonger();
+  void statusIndexKnown();
+  void statusIndexUnknownDefaultsOnline();
 };
 
 void TstShared::compareVersionsEqual() {
@@ -52,6 +54,19 @@ void TstShared::compareVersionsLonger() {
   QVERIFY(Helper::compareVersions(QStringLiteral("1.2.3"), QStringLiteral("1.2.3.4")) < 0);
   QCOMPARE(Helper::compareVersions(QStringLiteral("1.2.3.4"), QStringLiteral("1.2.3.4")), 0);
   QCOMPARE(Helper::compareVersions(QStringLiteral("1.2"), QStringLiteral("1.2.0.0")), 0);
+}
+
+void TstShared::statusIndexKnown() {
+  // Every known code round-trips; statusCode[0] is the online code.
+  for(int i = 0; i < ST_COUNT; i++)
+    QCOMPARE(Helper::statusIndexFromCode(statusCode[i]), i);
+}
+
+void TstShared::statusIndexUnknownDefaultsOnline() {
+  // Unknown codes (newer peers, garbage) fall back to online (0),
+  // so all statusCode/statusType/statusDesc/statusPic lookups stay in bounds.
+  QCOMPARE(Helper::statusIndexFromCode(QStringLiteral("invisible-v99")), 0);
+  QCOMPARE(Helper::statusIndexFromCode(QString()), 0);
 }
 
 QTEST_MAIN(TstShared)

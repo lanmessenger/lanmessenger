@@ -53,11 +53,8 @@ void lmcMessaging::init(XmlMessage* pInitParams) {
 
   pNetwork->setLocalId(&userId);
 
-  QString userStatus = pSettings->value(IDS_STATUS, IDS_STATUS_VAL).toString();
-  int sIndex = Helper::statusIndexFromCode(userStatus);
-  //	if status not recognized, default to available
-  if(sIndex < 0)
-    userStatus = statusCode[0];
+  QString userStatus = statusCode[Helper::statusIndexFromCode(
+    pSettings->value(IDS_STATUS, IDS_STATUS_VAL).toString())];
   QString userName = getUserName();
 
   int nAvatar = pSettings->value(IDS_AVATAR, IDS_AVATAR_VAL).toInt();

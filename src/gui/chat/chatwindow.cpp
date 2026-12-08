@@ -127,15 +127,13 @@ void lmcChatWindow::init(User* pLocalUser, User* pRemoteUser, bool connected) {
     showStatus(IT_Disconnected, true);
 
   int index = Helper::statusIndexFromCode(pRemoteUser->status);
-  if(index != -1) {
-    setWindowIcon(IconProvider::icon(bubblePic[index]));
-    if(statusType[index] == StatusTypeOffline)
-      showStatus(IT_Offline, true);
-    else if(statusType[index] == StatusTypeAway)
-      showStatus(IT_Away, true);
-    else if(statusType[index] == StatusTypeBusy)
-      showStatus(IT_Busy, true);
-  }
+  setWindowIcon(IconProvider::icon(bubblePic[index]));
+  if(statusType[index] == StatusTypeOffline)
+    showStatus(IT_Offline, true);
+  else if(statusType[index] == StatusTypeAway)
+    showStatus(IT_Away, true);
+  else if(statusType[index] == StatusTypeBusy)
+    showStatus(IT_Busy, true);
 
   pSoundPlayer = new lmcSoundPlayer();
 
@@ -245,13 +243,11 @@ void lmcChatWindow::receiveMessage(MessageType type, QString* lpszUserId, XmlMes
   case MT_Status:
     data = pMessage->data(XN_STATUS);
     statusIndex = Helper::statusIndexFromCode(data);
-    if(statusIndex != -1) {
-      setWindowIcon(IconProvider::icon(bubblePic[statusIndex]));
-      statusType[statusIndex] == StatusTypeOffline ? showStatus(IT_Offline, true) : showStatus(IT_Offline, false);
-      statusType[statusIndex] == StatusTypeBusy ? showStatus(IT_Busy, true) : showStatus(IT_Busy, false);
-      statusType[statusIndex] == StatusTypeAway ? showStatus(IT_Away, true) : showStatus(IT_Away, false);
-      peerStatuses.insert(senderId, data);
-    }
+    setWindowIcon(IconProvider::icon(bubblePic[statusIndex]));
+    statusType[statusIndex] == StatusTypeOffline ? showStatus(IT_Offline, true) : showStatus(IT_Offline, false);
+    statusType[statusIndex] == StatusTypeBusy ? showStatus(IT_Busy, true) : showStatus(IT_Busy, false);
+    statusType[statusIndex] == StatusTypeAway ? showStatus(IT_Away, true) : showStatus(IT_Away, false);
+    peerStatuses.insert(senderId, data);
     break;
   case MT_Avatar:
     data = pMessage->data(XN_FILEPATH);
