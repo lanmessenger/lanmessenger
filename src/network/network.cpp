@@ -273,9 +273,9 @@ bool lmcNetwork::getIPAddress() {
       subnetMask = addressEntry.netmask().toString();
       return true;
     }
-    ipAddress = QString();
-    subnetMask = QString();
-    return false;
+    // Pinned interface lost its address: drop the pin, rescan below.
+    interfaceName = QString();
+    networkInterface = QNetworkInterface();
   }
 
   // Currently, not using preferred connection, since using preferred connection is not
