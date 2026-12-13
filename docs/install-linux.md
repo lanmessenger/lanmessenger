@@ -5,6 +5,7 @@ description: Install commands, firewall ports, and what to do when no peers appe
 
 Download the package matching your distro from the [releases page](https://github.com/lanmessenger/lanmessenger/releases).
 All packages are 64-bit (`x86_64`) only (file names below are for release 1.3.17).
+Prefer Flatpak? See [Installing via Flatpak](install-flatpak.md).
 
 ### Debian, Ubuntu, Mint, Pop!_OS
 
