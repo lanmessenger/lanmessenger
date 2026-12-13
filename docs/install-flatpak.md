@@ -5,8 +5,7 @@ description: Install LAN Messenger from Flathub.
 
 Install from
 [Flathub](https://flathub.org/apps/io.github.lanmessenger.lmc)
-as `io.github.lanmessenger.lmc`. One-time Flathub setup:
-[flathub.org/setup](https://flathub.org/setup).
+as `io.github.lanmessenger.lmc`.
 
 ```bash
 flatpak install flathub io.github.lanmessenger.lmc
@@ -18,10 +17,15 @@ Run from the applications menu, or:
 flatpak run io.github.lanmessenger.lmc
 ```
 
-Update and uninstall:
+Update:
 
 ```bash
 flatpak update io.github.lanmessenger.lmc
+```
+
+Uninstall:
+
+```bash
 flatpak uninstall io.github.lanmessenger.lmc
 ```
 
